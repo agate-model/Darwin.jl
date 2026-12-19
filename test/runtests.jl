@@ -70,9 +70,12 @@ include(joinpath(@__DIR__, "..", "validation", "darone", "fixtures.jl"))
         @test all(isapprox.(volumes, classes["BIOVOL"]; rtol=1e-12))
 
         photo = classes["ISPHOTO"] .== 1
-        tracers = plankton_tracers(model)
-        @test length(tracers) == length(ids) + count(photo)
-        @test all(in(tracers), Symbol.(ids[photo], "_chlorophyll"))
+        expected_tracers = vcat(
+            ids[.!photo],
+            Symbol.(ids[photo], "_carbon"),
+            Symbol.(ids[photo], "_chlorophyll"),
+        )
+        @test sort(plankton_tracers(model)) == sort(expected_tracers)
 
         # Check each ratio on the classes that actually bind it. A missing
         # element (e.g. silicon outside diatoms) must be zero in DarOne.
