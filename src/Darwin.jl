@@ -4,14 +4,14 @@ A Julia implementation of the Darwin3 ecosystem model built with Agate.jl.
 module Darwin
 
 import Agate
-using Agate.Components: Plankton
+using Agate.Components: Plankton, Pool
 using Agate.ModelFamilies: AbstractModelFamily
 using Agate.Parameters: Parameter
+using Agate.Processes: LinearRemineralization, Remineralization
 
 struct FixedStoichiometry <: AbstractModelFamily end
 
 Agate.Construction.family_id(::FixedStoichiometry) = :Darwin
-Agate.ModelFamilies.process_definitions(::FixedStoichiometry) = (;)
 
 function Agate.ModelFamilies.select_variant(
     family::FixedStoichiometry, ::Val{:FixedStoichiometry}
@@ -22,9 +22,10 @@ end
 """
     Darwin.construct(variant::Symbol=:FixedStoichiometry; kwargs...)
 
-Construct the Darwin plankton model through Agate. The default `:FixedStoichiometry`
-variant defines plankton size classes, states and elemental ratios. Biological
-processes are not yet included. Keywords are forwarded to `Agate.Construction.construct`.
+Construct the Darwin model through Agate. The default `:FixedStoichiometry` variant
+defines plankton size classes, states and elemental ratios. The only active process
+is particulate silica dissolution at 20 °C. Plankton biomass and chlorophyll remain
+constant. Keywords are forwarded to `Agate.Construction.construct`.
 """
 function construct(variant::Symbol=:FixedStoichiometry; kwargs...)
     return Agate.Construction.construct(FixedStoichiometry(), variant; kwargs...)
@@ -109,6 +110,19 @@ function Agate.ModelFamilies.component_definitions(::FixedStoichiometry)
                 n=3, min_esd=0.41943737419241, max_esd=0.92186457388374, spacing=:log
             ),
         ),
+        POSi=Pool(:silicon),
+        SiO2=Pool(:silicon),
+    )
+end
+
+function Agate.ModelFamilies.process_definitions(::FixedStoichiometry)
+    return (
+        silica_dissolution=Remineralization(
+            LinearRemineralization();
+            sources=:POSi,
+            destination=:SiO2,
+            bindings=(rate=:silica_dissolution_rate,),
+        ),
     )
 end
 
@@ -119,6 +133,7 @@ function Agate.Parameters.parameter_definitions(::FixedStoichiometry)
         iron_to_carbon=Parameter(0.001 / 120),
         diazotroph_iron_to_carbon=Parameter(0.004 / 120),
         silicon_to_carbon=Parameter(0.4),
+        silica_dissolution_rate=Parameter(1.5432e-7), # DarOne kPOSi in s⁻¹ at 20 °C
     )
 end
 
