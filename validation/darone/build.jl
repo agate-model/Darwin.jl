@@ -26,8 +26,23 @@ function check_mask(file, multiplier)
     return rows == [(name, multiplier) for name in MASK_NAMES] || error("Unexpected nutrient mask in $file")
 end
 
+# Balanced chlorophyll initialisation calls the same light routine as growth,
+# but with diagnostics disabled. Record both calls in the single-box build.
+function trace_light(root)
+    path = joinpath(root, "pkg", "darwin", "darwin_light_radtrans.F")
+    source = read(path, String)
+    marker = "      IF (useDIAGNOSTICS .AND. myIter .GE.0) THEN"
+    count(marker, source) == 1 || error("Unexpected diagnostics block in $path")
+    trace = """
+          WRITE(*,'(A,I8,*(1X,ES25.16E3))') 'DARONE_LIGHT ', myIter,
+         &  myTime, (PAR(1,1,1,l),l=1,nlam),
+         &  (Ptracer(1,1,1,bi,bj,jp),jp=1,nDarwin)
+    """
+    return write(path, replace(source, marker => trace * marker))
+end
+
 function build_reference(directory, mode)
-    mode in ("stock", "cycling") || error("Expected stock or cycling")
+    mode in ("stock", "cycling", "light") || error("Expected stock, cycling or light")
     source = joinpath(abspath(directory), "darwin3")
     root = joinpath(abspath(directory), mode)
     ispath(root) && error("Build directory already exists: $root")
@@ -44,15 +59,16 @@ function build_reference(directory, mode)
         update_cog(cog)
         file = joinpath(root, config, "code", "darwin_plankton.F")
         check_mask(file, 0)
-        if mode == "cycling"
+        if mode != "stock"
             DarOne.hold_nutrients_constant(ones(Int, length(MASK_NAMES)), file)
             check_mask(file, 1)
         end
+        mode == "light" && trace_light(root)
         build = mkdir(joinpath(root, config, "build"))
         cd(pwd()) do
             return DarOne.build(DarOne.base_configuration)
         end
-        check_mask(joinpath(build, "darwin_plankton.f"), mode == "cycling" ? 1 : 0)
+        check_mask(joinpath(build, "darwin_plankton.f"), mode == "stock" ? 0 : 1)
         # genmake.log and Makefile retain the compiler version and flags.
         files = (
             "darwin_plankton.f",
@@ -63,6 +79,11 @@ function build_reference(directory, mode)
             relpath(cog, build),
         )
         hashes = Dict(f => file_hash(joinpath(build, f)) for f in files)
+        if mode == "light"
+            hashes["darwin_light_radtrans.f"] = file_hash(
+                joinpath(build, "darwin_light_radtrans.f")
+            )
+        end
         open(joinpath(build, "build.toml"), "w") do io
             return TOML.print(io, Dict("mode" => mode, "sha256" => hashes); sorted=true)
         end
