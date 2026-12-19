@@ -43,3 +43,26 @@ include(joinpath(@__DIR__, "..", "validation", "darone", "trait_tables.jl"))
     @test rows["c02"][1] == 0.27
     @test rows["c01"][2] == 0.0
 end
+
+include(joinpath(@__DIR__, "..", "validation", "darone", "fixtures.jl"))
+
+@testset "DarOne fixed-stoichiometry reference" begin
+    ref = load_fixture()
+    classes, feeding = ref["classes"], ref["feeding"]
+    @test all(column -> length(column) == 50, values(classes))
+    @test sum(classes["ISPHOTO"] .* classes["ISPRED"]) == 8
+
+    palat = feeding["PALAT"]
+    @test sum(count(>(0), row) for row in values(palat)) == 239
+    @test palat["c15"][36] == 0.27 && palat["c36"][15] == 0
+    swapped = deepcopy(palat)
+    swapped["c15"][36], swapped["c36"][15] = palat["c36"][15], palat["c15"][36]
+    @test_throws "c15[36]" compare_reference(palat, swapped)
+
+    box = ref["silicon"]
+    @test box["time_seconds"] == [0, box["step_seconds"]] == [0, 10800]
+    @test box["stock"] == Dict("POSi" => [1, 1], "SiO2" => [0, 0])
+    cycling = box["cycling"]
+    @test cycling["POSi"] + cycling["SiO2"] ≈ [1, 1] atol = 1e-13 rtol = 0
+    @test only(diff(cycling["SiO2"])) ≈ 1.5432e-7 * box["step_seconds"]
+end
