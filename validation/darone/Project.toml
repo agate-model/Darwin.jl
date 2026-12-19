@@ -1,0 +1,7 @@
+[deps]
+DarOne = "68a5c792-066c-4fa4-bf39-3229eee150df"
+TOML = "fa267f1f-6049-4f14-aa54-33bafae1ed76"
+
+[compat]
+DarOne = "=0.2.1"
+julia = "1.11"
