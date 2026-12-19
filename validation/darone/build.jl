@@ -8,6 +8,17 @@ const MASK_NAMES = split(
 
 file_hash(path) = bytes2hex(open(SHA.sha256, path))
 
+function update_cog(path)
+    # Python 3.12 removed imp. Its new_module function just called types.ModuleType.
+    source = replace(
+        read(path, String),
+        "hashlib, imp, os" => "hashlib, types, os",
+        "imp.new_module('cog')" => "types.ModuleType('cog')",
+        "reNonEmptyLines = re.compile(\"" => "reNonEmptyLines = re.compile(r\"",
+    )
+    return write(path, source)
+end
+
 function check_mask(file, multiplier)
     # DarOne edits by line number. Verify each assignment, including the source tracer.
     pattern = r"(?m)^[ \t]*gTr\(i(\w+)\) *= *gTr\(i\1\) *\* *(\d+) *$"
@@ -29,6 +40,8 @@ function build_reference(directory, mode)
     end
     withenv("DARONE_MITGCM_PATH" => root) do
         DarOne.darwin_root()
+        cog = joinpath(root, "tools", "darwin", "cogapp", "cogapp.py")
+        update_cog(cog)
         file = joinpath(root, config, "code", "darwin_plankton.F")
         check_mask(file, 0)
         if mode == "cycling"
@@ -41,7 +54,14 @@ function build_reference(directory, mode)
         end
         check_mask(joinpath(build, "darwin_plankton.f"), mode == "cycling" ? 1 : 0)
         # genmake.log and Makefile retain the compiler version and flags.
-        files = ("darwin_plankton.f", "mitgcmuv", "genmake.log", "Makefile")
+        files = (
+            "darwin_plankton.f",
+            "darwin_check.f",
+            "mitgcmuv",
+            "genmake.log",
+            "Makefile",
+            relpath(cog, build),
+        )
         hashes = Dict(f => file_hash(joinpath(build, f)) for f in files)
         open(joinpath(build, "build.toml"), "w") do io
             return TOML.print(io, Dict("mode" => mode, "sha256" => hashes); sorted=true)
