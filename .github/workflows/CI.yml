@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: Julia ${{ matrix.julia }} / Agate ${{ matrix.agate }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - julia: '1.11'
+            agate: '0.20.0'
+          - julia: '1'
+            agate: 'latest compatible'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: julia-actions/setup-julia@v3
+        with:
+          version: ${{ matrix.julia }}
+      - uses: julia-actions/cache@v3
+        with:
+          delete-old-caches: false
+      - name: Run package tests
+        shell: julia --color=yes --project=. {0}
+        env:
+          JULIA_PKG_PRECOMPILE_AUTO: '0'
+          AGATE_VERSION: ${{ matrix.agate }}
+        run: |
+          using Pkg
+          if ENV["AGATE_VERSION"] == "latest compatible"
+              Pkg.instantiate()
+          else
+              Pkg.add(name="Agate", version=VersionNumber(ENV["AGATE_VERSION"]))
+          end
+          Pkg.status()
+          Pkg.test(; allow_reresolve=false)
+
+  docs:
+    name: Documentation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: julia-actions/setup-julia@v3
+        with:
+          version: '1.11'
+      - uses: julia-actions/cache@v3
+        with:
+          delete-old-caches: false
+      - name: Instantiate documentation environment
+        run: julia --project=docs -e 'using Pkg; Pkg.instantiate()'
+      - name: Build documentation and run examples
+        run: julia --project=docs docs/make.jl
+
+  format:
+    name: Formatting
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: julia-actions/setup-julia@v3
+        with:
+          version: '1.10'
+      - name: Check formatting
+        shell: julia --color=yes --project=@temp {0}
+        run: |
+          using Pkg
+          Pkg.add(name="JuliaFormatter", version=v"2.14.12")
+          using JuliaFormatter
+          format(".")
+          run(`git diff --exit-code`)
