@@ -32,3 +32,14 @@ include(joinpath(@__DIR__, "..", "validation", "darone", "tracers.jl"))
     delete!(diagnostics, "fields(51,1)")
     @test_throws "Missing diagnostic TRAC0b" tracer_map(ptracers, diagnostics)
 end
+
+include(joinpath(@__DIR__, "..", "validation", "darone", "trait_tables.jl"))
+
+@testset "DarOne trait arrays" begin
+    @test trait_values("3*1", 3, Int) == [1, 1, 1]
+    @test_throws "Expected 3" trait_values("2*0.0", 3)
+    @test_throws "Unexpected repeat" trait_values("4*0.0", 3)
+    rows = feeding_rows(Any[0.0, 0.27, "2*0.0"], ["c01", "c02"])
+    @test rows["c02"][1] == 0.27
+    @test rows["c01"][2] == 0.0
+end
