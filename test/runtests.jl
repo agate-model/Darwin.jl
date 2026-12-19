@@ -1,5 +1,4 @@
 using Agate.Components: composition
-using Agate.Construction: construct
 using Agate.Introspection: pfts, plankton_diameters, plankton_tracers
 using Agate.ModelFamilies: component_definitions
 using Darwin
@@ -57,8 +56,12 @@ include(joinpath(@__DIR__, "..", "validation", "darone", "fixtures.jl"))
     @test sum(classes["ISPHOTO"] .* classes["ISPRED"]) == 8
 
     @testset "Agate plankton" begin
-        family = Darwin.FixedStoichiometry()
-        model = construct(family)
+        model = Darwin.construct()
+        named = Darwin.construct(:FixedStoichiometry)
+        @test pfts(named) == pfts(model)
+        @test named.parameters == model.parameters
+        @test_throws ArgumentError Darwin.construct(:Unknown)
+
         names = ref["groups"]["GRP_NAMES"][classes["GROUP"]]
         ids = Symbol.(names, "_", classes["IGROUP"])
         @test collect(Iterators.flatten(values(pfts(model)))) == ids
@@ -72,7 +75,7 @@ include(joinpath(@__DIR__, "..", "validation", "darone", "fixtures.jl"))
 
         # Check each ratio on the classes that actually bind it. A missing
         # element (e.g. silicon outside diatoms) must be zero in DarOne.
-        groups = component_definitions(family)
+        groups = component_definitions(Darwin.FixedStoichiometry())
         ratios = [composition(groups[Symbol(name)]) for name in names]
         for (element, field) in (
             (:nitrogen, "R_NC"),

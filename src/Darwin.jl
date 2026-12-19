@@ -13,6 +13,23 @@ struct FixedStoichiometry <: AbstractModelFamily end
 Agate.Construction.family_id(::FixedStoichiometry) = :Darwin
 Agate.ModelFamilies.process_definitions(::FixedStoichiometry) = (;)
 
+function Agate.ModelFamilies.select_variant(
+    family::FixedStoichiometry, ::Val{:FixedStoichiometry}
+)
+    return family
+end
+
+"""
+    Darwin.construct(variant::Symbol=:FixedStoichiometry; kwargs...)
+
+Construct the Darwin plankton model through Agate. The default `:FixedStoichiometry`
+variant defines plankton size classes, states and elemental ratios. Biological
+processes are not yet included. Keywords are forwarded to `Agate.Construction.construct`.
+"""
+function construct(variant::Symbol=:FixedStoichiometry; kwargs...)
+    return Agate.Construction.construct(FixedStoichiometry(), variant; kwargs...)
+end
+
 function Agate.ModelFamilies.component_definitions(::FixedStoichiometry)
     photo = (; states=(carbon=:carbon, chlorophyll=nothing), reference_state=:carbon)
     heterotroph = (; states=(carbon=:carbon,), reference_state=:carbon)
