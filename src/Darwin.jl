@@ -4,5 +4,92 @@ A Julia implementation of the Darwin3 ecosystem model built with Agate.jl.
 module Darwin
 
 import Agate
+using Agate.Components: Plankton
+using Agate.ModelFamilies: AbstractModelFamily
+using Agate.Parameters: Parameter
+
+struct FixedStoichiometry <: AbstractModelFamily end
+
+Agate.Construction.family_id(::FixedStoichiometry) = :Darwin
+Agate.ModelFamilies.process_definitions(::FixedStoichiometry) = (;)
+
+function Agate.ModelFamilies.component_definitions(::FixedStoichiometry)
+    photo = (; states=(carbon=:carbon, chlorophyll=nothing), reference_state=:carbon)
+    heterotroph = (; states=(carbon=:carbon,), reference_state=:carbon)
+    base = (
+        nitrogen=:nitrogen_to_carbon, phosphorus=:phosphorus_to_carbon, iron=:iron_to_carbon
+    )
+    diazotroph = (; base..., iron=:diazotroph_iron_to_carbon)
+    diatom = (; base..., silicon=:silicon_to_carbon)
+
+    # Equivalent spherical diameters in µm, converted once from the DarOne
+    # v0.2.1 data.darwin volume grid. Keep enough digits to recover BIOVOL.
+    return (
+        Pro=Plankton(; photo..., composition=base, size_structure=[0.62182349282638]),
+        Syn=Plankton(; photo..., composition=base, size_structure=[0.92186457388374]),
+        PicoEuk=Plankton(;
+            photo...,
+            composition=base,
+            size_structure=(
+                n=2, min_esd=1.366680902838, max_esd=2.0261291550809, spacing=:log
+            ),
+        ),
+        Cocco=Plankton(;
+            photo...,
+            composition=base,
+            size_structure=(
+                n=5, min_esd=3.003773115249, max_esd=14.509990426515, spacing=:log
+            ),
+        ),
+        Diazo=Plankton(;
+            photo...,
+            composition=diazotroph,
+            size_structure=(
+                n=4, min_esd=3.003773115249, max_esd=9.7873952243126, spacing=:log
+            ),
+        ),
+        Tricho=Plankton(;
+            photo..., composition=diazotroph, size_structure=[14.509990426515]
+        ),
+        Diatom=Plankton(;
+            photo...,
+            composition=diatom,
+            size_structure=(
+                n=9, min_esd=3.003773115249, max_esd=70.091785930407, spacing=:log
+            ),
+        ),
+        Dino=Plankton(;
+            photo...,
+            composition=base,
+            size_structure=(
+                n=8, min_esd=6.6018723969556, max_esd=103.91234026201, spacing=:log
+            ),
+        ),
+        Zoo=Plankton(;
+            heterotroph...,
+            composition=base,
+            size_structure=(
+                n=16, min_esd=4.4531479670318, max_esd=1635.5624297898, spacing=:log
+            ),
+        ),
+        Bact=Plankton(;
+            heterotroph...,
+            composition=base,
+            size_structure=(
+                n=3, min_esd=0.41943737419241, max_esd=0.92186457388374, spacing=:log
+            ),
+        ),
+    )
+end
+
+function Agate.Parameters.parameter_definitions(::FixedStoichiometry)
+    return (
+        nitrogen_to_carbon=Parameter(16 / 120),
+        phosphorus_to_carbon=Parameter(1 / 120),
+        iron_to_carbon=Parameter(0.001 / 120),
+        diazotroph_iron_to_carbon=Parameter(0.004 / 120),
+        silicon_to_carbon=Parameter(0.4),
+    )
+end
 
 end
