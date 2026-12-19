@@ -1,6 +1,7 @@
 using Agate.Components: composition
-using Agate.Introspection: pfts, plankton_diameters, plankton_tracers
+using Agate.Introspection: pfts, plankton_diameters, plankton_tracers, tracer_indices
 using Agate.ModelFamilies: component_definitions
+using Agate.Runtime: ode_problem
 using Darwin
 using Test
 
@@ -55,8 +56,8 @@ include(joinpath(@__DIR__, "..", "validation", "darone", "fixtures.jl"))
     @test all(column -> length(column) == 50, values(classes))
     @test sum(classes["ISPHOTO"] .* classes["ISPRED"]) == 8
 
+    model = Darwin.construct()
     @testset "Agate plankton" begin
-        model = Darwin.construct()
         named = Darwin.construct(:FixedStoichiometry)
         @test pfts(named) == pfts(model)
         @test named.parameters == model.parameters
@@ -102,10 +103,31 @@ include(joinpath(@__DIR__, "..", "validation", "darone", "fixtures.jl"))
     swapped["c15"][36], swapped["c36"][15] = palat["c36"][15], palat["c15"][36]
     @test_throws "c15[36]" compare_reference(palat, swapped)
 
-    box = ref["silicon"]
-    @test box["time_seconds"] == [0, box["step_seconds"]] == [0, 10800]
-    @test box["stock"] == Dict("POSi" => [1, 1], "SiO2" => [0, 0])
-    cycling = box["cycling"]
-    @test cycling["POSi"] + cycling["SiO2"] ≈ [1, 1] atol = 1e-13 rtol = 0
-    @test only(diff(cycling["SiO2"])) ≈ 1.5432e-7 * box["step_seconds"]
+    @testset "Silica dissolution at 20 °C" begin
+        box = ref["silicon"]
+        step = box["step_seconds"]
+        @test box["time_seconds"] == [0, step] == [0, 10800]
+        @test box["temperature_C"] == 20 && box["nsubtime"] == 1
+        @test box["stock"] == Dict("POSi" => [1, 1], "SiO2" => [0, 0])
+        @test only(diff(box["cycling"]["SiO2"])) > 0
+        indices = tracer_indices(model)
+
+        # Stock DarOne suppresses both net tendencies after computing dissolution.
+        for (mode, fixed_tracers) in (("stock", (:POSi, :SiO2)), ("cycling", ()))
+            reference = box[mode]
+            initial = zeros(length(indices))
+            initial[indices.POSi] = first(reference["POSi"])
+            initial[indices.SiO2] = first(reference["SiO2"])
+            problem = ode_problem(model, initial, step; fixed_tracers)
+            tendency = similar(problem.u0)
+            problem.f(tendency, problem.u0, problem.p, 0.0)
+
+            # Match DarOne's single explicit biological step.
+            particulate = step * tendency[indices.POSi]
+            dissolved = step * tendency[indices.SiO2]
+            @test particulate ≈ only(diff(reference["POSi"])) atol = 1e-13 rtol = 0
+            @test dissolved ≈ only(diff(reference["SiO2"])) atol = 1e-13 rtol = 0
+            @test particulate + dissolved ≈ 0 atol = 1e-13
+        end
+    end
 end
