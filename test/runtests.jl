@@ -52,6 +52,11 @@ include(joinpath(@__DIR__, "..", "validation", "darone", "fixtures.jl"))
 
 @testset "DarOne fixed-stoichiometry reference" begin
     ref = load_fixture()
+    picoeuk = load_fixture(joinpath(@__DIR__, "fixtures", "darone-picoeuk-v1"))
+    @test picoeuk["sources"] == ref["sources"]
+    @test picoeuk["traits_reference_sha256"] ==
+        text_hash(joinpath(DARONE_FIXTURE, "reference.toml"))
+
     classes, feeding = ref["classes"], ref["feeding"]
     @test all(column -> length(column) == 50, values(classes))
     @test sum(classes["ISPHOTO"] .* classes["ISPRED"]) == 8
