@@ -1,4 +1,5 @@
 [deps]
+Agate = "41889b7c-c35c-4f16-abd7-94b299d9fd29"
 SHA = "ea8e919c-243c-51af-8825-aaa63cd721ce"
 TOML = "fa267f1f-6049-4f14-aa54-33bafae1ed76"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"

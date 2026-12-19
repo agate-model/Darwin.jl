@@ -1,3 +1,6 @@
+using Agate.Components: composition
+using Agate.Introspection: pfts, plankton_diameters, plankton_tracers
+using Agate.ModelFamilies: component_definitions
 using Darwin
 using Test
 
@@ -51,6 +54,46 @@ include(joinpath(@__DIR__, "..", "validation", "darone", "fixtures.jl"))
     classes, feeding = ref["classes"], ref["feeding"]
     @test all(column -> length(column) == 50, values(classes))
     @test sum(classes["ISPHOTO"] .* classes["ISPRED"]) == 8
+
+    @testset "Agate plankton" begin
+        model = Darwin.construct()
+        named = Darwin.construct(:FixedStoichiometry)
+        @test pfts(named) == pfts(model)
+        @test named.parameters == model.parameters
+        @test_throws ArgumentError Darwin.construct(:Unknown)
+
+        names = ref["groups"]["GRP_NAMES"][classes["GROUP"]]
+        ids = Symbol.(names, "_", classes["IGROUP"])
+        @test collect(Iterators.flatten(values(pfts(model)))) == ids
+        volumes = (π / 6) .* plankton_diameters(model) .^ 3
+        @test all(isapprox.(volumes, classes["BIOVOL"]; rtol=1e-12))
+
+        photo = classes["ISPHOTO"] .== 1
+        tracers = plankton_tracers(model)
+        @test length(tracers) == length(ids) + count(photo)
+        @test all(in(tracers), Symbol.(ids[photo], "_chlorophyll"))
+
+        # Check each ratio on the classes that actually bind it. A missing
+        # element (e.g. silicon outside diatoms) must be zero in DarOne.
+        groups = component_definitions(Darwin.FixedStoichiometry())
+        ratios = [composition(groups[Symbol(name)]) for name in names]
+        for (element, field) in (
+            (:nitrogen, "R_NC"),
+            (:phosphorus, "R_PC"),
+            (:iron, "R_FEC"),
+            (:silicon, "R_SIC"),
+        )
+            bindings = [get(r, element, nothing) for r in ratios]
+            for binding in unique(bindings)
+                expected = classes[field][bindings .== binding]
+                if isnothing(binding)
+                    @test all(iszero, expected)
+                else
+                    @test model.parameters[binding] ≈ expected
+                end
+            end
+        end
+    end
 
     palat = feeding["PALAT"]
     @test sum(count(>(0), row) for row in values(palat)) == 239
