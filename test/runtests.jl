@@ -198,5 +198,17 @@ include(joinpath(@__DIR__, "..", "validation", "darone", "fixtures.jl"))
                 @test observed ≈ picoeuk[field][name] rtol = 1e-12
             end
         end
+
+        # DarOne PC0003 (s⁻¹) with the fixture pigments supplied explicitly,
+        # darwin_chlInitBalanced off and one input changed per run.
+        pc = biogeochemical_diagnostics(model, NPP; tracer=tracers.c03, specific=true)
+        cold = (; auxiliary..., temperature=10.0)
+        @test only(pc(model, initial; auxiliary=cold)) ≈ 5.705097205866662e-6 rtol = 1e-12
+        for (resource, concentration, expected) in
+            ((:PO4, 5e-4, 2.804928071678799e-6), (:FeT, 1e-6, 4.271833499135596e-6))
+            depleted = copy(initial)
+            depleted[indices[resource]] = concentration
+            @test only(pc(model, depleted; auxiliary)) ≈ expected rtol = 1e-12
+        end
     end
 end
