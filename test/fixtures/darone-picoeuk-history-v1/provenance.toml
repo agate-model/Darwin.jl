@@ -1,0 +1,27 @@
+reference_sha256 = "9dc92cb6ca27ba61bca2cd9308f6fe0e48a8422309134f7fc8d9be2ab1d3e88f"
+base_reference_sha256 = "72fb546a69143514403eb5832f25c9cf90fb8f92fb679bca336246155bc73c33"
+darwin_params_sha256 = "38016521aa9da87b7911b3c66517f356ab7317fdfd84e40516907848dff5afa3"
+darwin_traits_sha256 = "fe712e960e5714cbe1144b0f120ca59651b3ab247f85543e5b591181f93c8d0c"
+executable_sha256 = "c66acb624d1368f55fbbbba3aa7b2aa15dc1b9d5333bd0ac03374d2a782135a3"
+
+# Start from configure_picoeuk at Darwin.jl 48d7fed and apply the initial
+# nutrients in reference.toml. The 33rd snapshot supplies the day-4 endpoint.
+[experiment]
+DarOne = "0.2.1"
+build = "scalar-light"
+darwin_chlInitBalanced = false
+nenditer = 33
+PARfile = "PAR.bin"
+PARperiod = 10800.0
+PARstartdate1 = 20000101
+PARstartdate2 = 0
+PARRepCycle = 0.0
+# Big-endian Float32, including the final snapshot and one look-ahead record.
+surface_par_uEin_m2_s = [20, 500, 20]
+records = [8, 16, 10]
+
+[changed_input_sha256]
+"data" = "92856a867ccf8388ad89047017d2364e32d0eb6e1c83673a283f5776b3c7d1ea"
+"data.ptracers" = "cab42811660655e16b1f30b35d7f65ccbe50e980b6e2c364d14547c8da8b201d"
+"data.darwin" = "62eb6ca7e0e6a74dad8a36301d9e69fcbce5e3a048118b37d7cc9d9ad9b30fe2"
+"PAR.bin" = "e6bf8b85929a8da9f9cce9f33eaddd827be2eb43d206c83acd81e44daece5a14"

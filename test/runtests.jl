@@ -210,5 +210,58 @@ include(joinpath(@__DIR__, "..", "validation", "darone", "fixtures.jl"))
             depleted[indices[resource]] = concentration
             @test only(pc(model, depleted; auxiliary)) ≈ expected rtol = 1e-12
         end
+
+        @testset "PicoEuk light history" begin
+            history = load_fixture(
+                joinpath(@__DIR__, "fixtures", "darone-picoeuk-history-v1")
+            )
+            par = history["reaction_par_uEin_m2_s"]
+            Δt = history["step_seconds"]
+            forcing = (temperature=history["temperature_C"], PAR=t -> par[1 + Int(t / Δt)])
+            start = zeros(length(indices))
+            for (name, tracer) in pairs(tracers)
+                start[indices[tracer]] = history["initial"][string(name)]
+            end
+
+            # Match DarOne's three-hour Euler steps on the original forcing clock.
+            function trajectory(u0, first_step)
+                span = (first_step * Δt, length(par) * Δt)
+                run = ode_problem(model, u0, span; auxiliary=forcing)
+                states = [run.u0]
+                du = similar(u0)
+                for i in first_step:(length(par) - 1)
+                    u = last(states)
+                    run.f(du, u, run.p, i * Δt)
+                    push!(states, u .+ Δt .* du)
+                end
+                return states
+            end
+
+            continuous = trajectory(start, 0)
+            for (name, tracer) in pairs(tracers)
+                expected = history["state"][string(name)]
+                for (j, i) in enumerate(history["checkpoint_steps"])
+                    @test continuous[i + 1][indices[tracer]] ≈ expected[j] rtol = 1e-12
+                end
+            end
+
+            # Compare specific production on entry to low light at days 0 and 3.
+            for name in (:c03, :c04)
+                rate = biogeochemical_diagnostics(
+                    model, NPP; tracer=tracers[name], specific=true
+                )
+                for (j, i) in enumerate(history["low_light_steps"])
+                    value = only(
+                        rate(model, continuous[i + 1]; auxiliary=forcing, t=i * Δt)
+                    )
+                    @test value ≈ history["pc_per_s"][string(name)][j] rtol = 1e-12
+                end
+            end
+
+            # Resume halfway through high light, retaining the accumulated pigment.
+            midpoint = length(par) ÷ 2
+            saved = copy(continuous[midpoint + 1])
+            @test trajectory(saved, midpoint) == continuous[(midpoint + 1):end]
+        end
     end
 end
