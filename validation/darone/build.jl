@@ -26,23 +26,38 @@ function check_mask(file, multiplier)
     return rows == [(name, multiplier) for name in MASK_NAMES] || error("Unexpected nutrient mask in $file")
 end
 
-# Balanced chlorophyll initialisation calls the same light routine as growth,
-# but with diagnostics disabled. Record both calls in the single-box build.
-function trace_light(root)
-    path = joinpath(root, "pkg", "darwin", "darwin_light_radtrans.F")
+function replace_once(path, pattern, replacement)
     source = read(path, String)
-    marker = "      IF (useDIAGNOSTICS .AND. myIter .GE.0) THEN"
-    count(marker, source) == 1 || error("Unexpected diagnostics block in $path")
+    count(pattern, source) == 1 || error("Expected one match for $pattern in $path")
+    return write(path, replace(source, pattern => replacement))
+end
+
+function configure_scalar_light(root, config)
+    # Darwin3 requires RADTRANS at runtime whenever it was compiled in.
+    replace_once(joinpath(config, "code", "packages.conf"), r"(?m)^radtrans\r?\n", "")
+    input = joinpath(config, "input")
+    replace_once(joinpath(input, "data.pkg"), r"(?m)^ *useRADTRANS *=.*\n", "")
+    # Replace the spectral diagnostics in stream 4 with the in-water PAR.
+    replace_once(
+        joinpath(input, "data.diagnostics"),
+        r"(?m)^(?: *fields\( *\d+,4\) = .*\n)+",
+        "  fields(  1,4) = 'PAR     ',\n",
+    )
+
+    # Balanced initialisation calls the light routine with diagnostics disabled.
+    path = joinpath(root, "pkg", "darwin", "darwin_light.F")
+    marker = "#endif /* not ALLOW_RADTRANS */"
     trace = """
           WRITE(*,'(A,I8,*(1X,ES25.16E3))') 'DARONE_LIGHT ', myIter,
-         &  myTime, (PAR(1,1,1,l),l=1,nlam),
+         &  myTime, PAR(1,1,1),
          &  (Ptracer(1,1,1,bi,bj,jp),jp=1,nDarwin)
     """
-    return write(path, replace(source, marker => trace * marker))
+    return replace_once(path, marker, trace * marker)
 end
 
 function build_reference(directory, mode)
-    mode in ("stock", "cycling", "light") || error("Expected stock, cycling or light")
+    mode in ("stock", "cycling", "scalar-light") ||
+        error("Expected stock, cycling or scalar-light")
     source = joinpath(abspath(directory), "darwin3")
     root = joinpath(abspath(directory), mode)
     ispath(root) && error("Build directory already exists: $root")
@@ -63,7 +78,7 @@ function build_reference(directory, mode)
             DarOne.hold_nutrients_constant(ones(Int, length(MASK_NAMES)), file)
             check_mask(file, 1)
         end
-        mode == "light" && trace_light(root)
+        mode == "scalar-light" && configure_scalar_light(root, joinpath(root, config))
         build = mkdir(joinpath(root, config, "build"))
         cd(pwd()) do
             return DarOne.build(DarOne.base_configuration)
@@ -79,9 +94,10 @@ function build_reference(directory, mode)
             relpath(cog, build),
         )
         hashes = Dict(f => file_hash(joinpath(build, f)) for f in files)
-        if mode == "light"
-            hashes["darwin_light_radtrans.f"] = file_hash(
-                joinpath(build, "darwin_light_radtrans.f")
+        if mode == "scalar-light"
+            hashes["darwin_light.f"] = file_hash(joinpath(build, "darwin_light.f"))
+            hashes["../code/packages.conf"] = file_hash(
+                joinpath(build, "../code/packages.conf")
             )
         end
         open(joinpath(build, "build.toml"), "w") do io
