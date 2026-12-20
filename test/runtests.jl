@@ -145,12 +145,14 @@ include(joinpath(@__DIR__, "..", "validation", "darone", "fixtures.jl"))
         parameters = model.parameters
         for (name, field) in (
             (:maximum_photosynthetic_rate, "PCMAX"),
+            (:ammonium_half_saturation, "KSATNH4"),
             (:nitrate_half_saturation, "KSATNO3"),
             (:phosphate_half_saturation, "KSATPO4"),
             (:iron_half_saturation, "KSATFET"),
         )
             @test parameters[name] ≈ classes[field][3:4] rtol = 1e-12
         end
+        @test all(==(parameters.ammonium_inhibition), classes["AMMINHIB"][3:4])
 
         # These two traits depend on the light configuration used by DarOne.
         @test parameters.chlorophyll_specific_slope ≈ picoeuk["ALPHA_MEAN"] rtol = 1e-12
@@ -272,13 +274,16 @@ include(joinpath(@__DIR__, "..", "validation", "darone", "fixtures.jl"))
                 start[indices[tracers[Symbol(name)]]] = value
             end
 
-            # The current growth declaration draws nitrogen from nitrate alone.
-            for name in ("zero", "nitrate")
+            @testset "$name" for name in keys(din["cases"])
                 case = din["cases"][name]
-                start[indices.NO3] = case["supply"]["NO3"]
+                for (pool, concentration) in case["supply"]
+                    start[indices[Symbol(pool)]] = concentration
+                end
                 run = ode_problem(model, start, din["step_seconds"]; auxiliary=drivers)
                 run.f(tendency, run.u0, run.p, 0.0)
-                @test -tendency[indices.NO3] ≈ case["uptake"]["NO3"] rtol = 1e-12
+                for (pool, uptake) in case["uptake"]
+                    @test -tendency[indices[Symbol(pool)]] ≈ uptake rtol = 1e-12
+                end
                 for (carbon, pigment) in ((:c03, :Chl03), (:c04, :Chl04))
                     growth = tendency[indices[tracers[carbon]]]
                     @test growth ≈ case["production"][string(carbon)] rtol = 1e-12

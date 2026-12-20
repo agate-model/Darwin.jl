@@ -9,6 +9,7 @@ using Agate.Library.Allometry: AllometricParam, PowerLaw
 using Agate.ModelFamilies: AbstractModelFamily
 using Agate.Parameters: DiameterIndexedVectorDefault, Parameter
 using Agate.Processes:
+    CappedSum,
     Geider,
     Growth,
     Liebig,
@@ -19,7 +20,8 @@ using Agate.Processes:
     Photoacclimation,
     Q10,
     Remineralization,
-    Temperature
+    Temperature,
+    Wroblewski1977
 
 struct FixedStoichiometry <: AbstractModelFamily end
 
@@ -35,8 +37,9 @@ end
     Darwin.construct(variant::Symbol=:FixedStoichiometry; kwargs...)
 
 Construct the Darwin model through Agate. The default `:FixedStoichiometry` variant
-includes particulate silica dissolution at its 20 °C rate and nitrate-supported
-PicoEuk growth with prognostic chlorophyll. Other plankton remain inactive.
+includes particulate silica dissolution at its 20 °C rate and PicoEuk growth
+with prognostic chlorophyll. PicoEuk use ammonium, nitrite and nitrate.
+Other plankton remain inactive.
 Supply `temperature` (°C) and local `PAR` (µmol photons m⁻² s⁻¹) as Agate
 auxiliary fields.
 Keywords are forwarded to `Agate.Construction.construct`.
@@ -125,6 +128,8 @@ function Agate.ModelFamilies.component_definitions(::FixedStoichiometry)
             ),
         ),
         DIC=Pool(:carbon),
+        NH4=Pool(:nitrogen),
+        NO2=Pool(:nitrogen),
         NO3=Pool(:nitrogen),
         PO4=Pool(:phosphorus),
         FeT=Pool(:iron),
@@ -134,12 +139,30 @@ function Agate.ModelFamilies.component_definitions(::FixedStoichiometry)
 end
 
 function Agate.ModelFamilies.process_definitions(::FixedStoichiometry)
+    # DarOne combNO = 1 shares one saturation denominator between nitrite and nitrate.
+    nitrogen = NutrientLimitation(
+        CappedSum();
+        responses=(
+            ammonium=NutrientResponse(
+                Monod();
+                resource=:NH4,
+                bindings=(half_saturation=:ammonium_half_saturation,),
+            ),
+            oxidised=NutrientResponse(
+                Wroblewski1977();
+                resources=(:NO2, :NO3),
+                inhibitor=:NH4,
+                bindings=(
+                    half_saturation=:nitrate_half_saturation,
+                    inhibition=:ammonium_inhibition,
+                ),
+            ),
+        ),
+    )
     nutrients = NutrientLimitation(
         Liebig();
-        responses=(
-            nitrogen=NutrientResponse(
-                Monod(); resource=:NO3, bindings=(half_saturation=:nitrate_half_saturation,)
-            ),
+        responses=(;
+            nitrogen,
             phosphorus=NutrientResponse(
                 Monod();
                 resource=:PO4,
@@ -155,7 +178,7 @@ function Agate.ModelFamilies.process_definitions(::FixedStoichiometry)
             Photoacclimation(Geider(); driver=:PAR);
             plankton=:PicoEuk,
             reference_resource=:DIC,
-            additional_resources=(nitrogen=:NO3, phosphorus=:PO4, iron=:FeT),
+            additional_resources=(nitrogen=(:NH4, :NO2, :NO3), phosphorus=:PO4, iron=:FeT),
             factors=(; nutrients, temperature=Temperature(Q10(:plankton))),
             bindings=(
                 maximum_rate=:maximum_photosynthetic_rate, alpha=:chlorophyll_specific_slope
@@ -198,6 +221,8 @@ function Agate.Parameters.parameter_definitions(::FixedStoichiometry)
         diazotroph_iron_to_carbon=Parameter(0.004 / 120),
         silicon_to_carbon=Parameter(0.4),
         maximum_photosynthetic_rate=volume_law(daily_capacity / 86400, capacity_exponent),
+        ammonium_half_saturation=volume_law(0.5 * nitrate_prefactor, nutrient_exponent),
+        ammonium_inhibition=Parameter(4.6), # m³ per mmol N
         nitrate_half_saturation=volume_law(nitrate_prefactor, nutrient_exponent),
         phosphate_half_saturation=volume_law(
             nitrate_prefactor * phosphorus_to_carbon / nitrogen_to_carbon, nutrient_exponent

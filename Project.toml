@@ -6,7 +6,7 @@ version = "0.1.0"
 Agate = "41889b7c-c35c-4f16-abd7-94b299d9fd29"
 
 [sources]
-Agate = {url = "https://github.com/agate-model/Agate.jl.git", rev = "a6eedc0df9c929bfa552485cf1ade1266f2e39b6"}
+Agate = {url = "https://github.com/agate-model/Agate.jl.git", rev = "ee0e3f8c2d223b36d813fbee5a0c30bf5453dc08"}
 
 [compat]
 Agate = "0.20"
