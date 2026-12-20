@@ -263,5 +263,31 @@ include(joinpath(@__DIR__, "..", "validation", "darone", "fixtures.jl"))
             saved = copy(continuous[midpoint + 1])
             @test trajectory(saved, midpoint) == continuous[(midpoint + 1):end]
         end
+
+        @testset "PicoEuk nitrogen controls" begin
+            din = load_fixture(joinpath(@__DIR__, "fixtures", "darone-picoeuk-din-v1"))
+            drivers = (temperature=din["temperature_C"], PAR=din["reaction_par_uEin_m2_s"])
+            start = zeros(length(indices))
+            for (name, value) in din["initial"]
+                start[indices[tracers[Symbol(name)]]] = value
+            end
+
+            # The current growth declaration draws nitrogen from nitrate alone.
+            for name in ("zero", "nitrate")
+                case = din["cases"][name]
+                start[indices.NO3] = case["supply"]["NO3"]
+                run = ode_problem(model, start, din["step_seconds"]; auxiliary=drivers)
+                run.f(tendency, run.u0, run.p, 0.0)
+                @test -tendency[indices.NO3] ≈ case["uptake"]["NO3"] rtol = 1e-12
+                for (carbon, pigment) in ((:c03, :Chl03), (:c04, :Chl04))
+                    growth = tendency[indices[tracers[carbon]]]
+                    @test growth ≈ case["production"][string(carbon)] rtol = 1e-12
+                    i = indices[tracers[pigment]]
+                    change = din["step_seconds"] * tendency[i]
+                    expected = case["chlorophyll"][string(pigment)] - start[i]
+                    @test change ≈ expected atol = 8eps(start[i]) rtol = 1e-12
+                end
+            end
+        end
     end
 end

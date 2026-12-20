@@ -1,0 +1,48 @@
+temperature_C = 20.0
+step_seconds = 10800.0
+reaction_par_uEin_m2_s = 97.98066722428722
+
+# Both classes start with prescribed carbon and chlorophyll. Concentrations
+# use the same units as darone-picoeuk-v1. Only the DIN supply varies.
+[initial]
+c03 = 0.1
+Chl03 = 0.01
+c04 = 0.1
+Chl04 = 0.01
+DIC = 2000.0
+PO4 = 0.1
+FeT = 0.001
+
+# Supply in mmol N m⁻³. Uptake and production are positive C_* and PP
+# diagnostics at 0 s in mmol N and mmol C m⁻³ s⁻¹, respectively.
+# Chlorophyll is the absolute concentration after one step in mg Chl m⁻³.
+
+[cases.zero]
+supply = { NH4 = 0.0, NO2 = 0.0, NO3 = 0.0 }
+uptake = { NH4 = 0.0, NO2 = 0.0, NO3 = 0.0 }
+production = { c03 = 0.0, c04 = 0.0 }
+chlorophyll = { Chl03 = 0.009375, Chl04 = 0.009375 }
+
+[cases.nitrate]
+supply = { NH4 = 0.0, NO2 = 0.0, NO3 = 0.01 }
+uptake = { NH4 = 0.0, NO2 = 0.0, NO3 = 7.342897500305724e-8 }
+production = { c03 = 3.08948980827682e-7, c04 = 2.4176833169524735e-7 }
+chlorophyll = { Chl03 = 0.010187409653198282, Chl04 = 0.01001004929256134 }
+
+[cases.limited]
+supply = { NH4 = 0.002, NO2 = 0.004, NO3 = 0.01 }
+uptake = { NH4 = 2.7598951546850568e-8, NO2 = 2.276906341757995e-8, NO3 = 5.692265854394987e-8 }
+production = { c03 = 4.364819676710992e-7, c04 = 3.681980836417537e-7 }
+chlorophyll = { Chl03 = 0.010522566341401335, Chl04 = 0.010343536563427716 }
+
+[cases.mixed]
+supply = { NH4 = 0.05, NO2 = 0.2, NO3 = 0.8 }
+uptake = { NH4 = 7.793204604587308e-8, NO2 = 1.7968133173344524e-8, NO3 = 7.18725326933781e-8 }
+production = { c03 = 6.088548791269975e-7, c04 = 6.494404602174702e-7 }
+chlorophyll = { Chl03 = 0.010973499598361167, Chl04 = 0.011082129908396271 }
+
+[cases.swapped]
+supply = { NH4 = 0.05, NO2 = 0.8, NO3 = 0.2 }
+uptake = { NH4 = 7.793204604587308e-8, NO2 = 7.18725326933781e-8, NO3 = 1.7968133173344524e-8 }
+production = { c03 = 6.088548791269975e-7, c04 = 6.494404602174702e-7 }
+chlorophyll = { Chl03 = 0.010973499598361167, Chl04 = 0.011082129908396271 }
