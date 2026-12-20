@@ -7,6 +7,7 @@ include("fixtures.jl")
 
 const PICOEUK_FIXTURE = joinpath(dirname(DARONE_FIXTURE), "darone-picoeuk-v1")
 const PICOEUK_STEP = 10800.0
+const PICOEUK_SURFACE_PAR = 100.0 # µmol photons m⁻² s⁻¹
 const PICOEUK_STREAMS = [1, 2, 4, 7, 11]
 
 const PICOEUK_INPUTS = (
@@ -35,6 +36,9 @@ function configure_picoeuk(config, tracers)
         DarOne.update_tracer(config, tracers[name]["index"], value)
     end
     DarOne.update_param(config, "data.darwin", "DARWIN_FORCING_PARAMS", "windconst", 0.0)
+    DarOne.update_param(
+        config, "data.darwin", "DARWIN_FORCING_PARAMS", "PARconst", PICOEUK_SURFACE_PAR
+    )
     DarOne.update_param(config, "data.darwin", "DARWIN_PARAMS", "alpfe", 0.0)
 
     # Override the final class values, including MORT2 supplied by data.traits.
@@ -43,25 +47,18 @@ function configure_picoeuk(config, tracers)
             config, "data.traits", "DARWIN_TRAITS", "$field(3:4)", [0.0, 0.0]
         )
     end
-    # Direct and diffuse surface irradiance in W m⁻² per band.
-    for (field, value) in ("RT_Ed_const" => 1.0, "RT_Es_const" => 0.5)
-        DarOne.update_param(
-            config, "data.radtrans", "RADTRANS_FORCING_PARAMS", field, fill(value, 13)
-        )
-    end
 end
 
 function picoeuk_light(line, tracers, iteration, time)
     fields = split(line)
-    bands = 13
-    length(fields) == 3 + bands + length(tracers) || error("Incomplete light record")
+    length(fields) == 4 + length(tracers) || error("Expected scalar PAR and all tracers")
     parse(Int, fields[2]) == iteration || error("Unexpected light iteration")
     parse(Float64, fields[3]) == time || error("Unexpected light time")
     values = parse.(Float64, fields[4:end])
     all(isfinite, values) || error("Non-finite light or state at $time")
-    par = values[1:bands]
-    all(>=(0), par) && sum(par) > 0.1 || error("Expected illuminated box at $time")
-    state = Dict(name => values[bands + tracer["index"]] for (name, tracer) in tracers)
+    par = first(values)
+    0.1 < par < PICOEUK_SURFACE_PAR || error("Expected attenuated light at $time")
+    state = Dict(name => values[1 + tracer["index"]] for (name, tracer) in tracers)
     return Dict("light_time_seconds" => time, "par_uEin_m2_s" => par, "state" => state)
 end
 
@@ -99,12 +96,9 @@ function picoeuk_step(rundir, tracers, initial, second, classes, oxygen_per_phos
                 error("Light trace and snapshots disagree for $name")
         end
     end
-    bands = ["PAR" * lpad(i, 3, '0') for i in 1:13]
-    par = picoeuk_snapshots(folder, "par", bands, "uEin/m^2/s")
-    for (i, band) in enumerate(bands)
-        par[band] == [initial["par_uEin_m2_s"][i], second["par_uEin_m2_s"][i]] ||
-            error("Light trace and snapshots disagree for $band")
-    end
+    par = picoeuk_snapshots(folder, "par", ("PAR",), "uEin/m^2/s")
+    par["PAR"] == [initial["par_uEin_m2_s"], second["par_uEin_m2_s"]] ||
+        error("Light trace and snapshots disagree for PAR")
 
     # PC can be nonzero at zero biomass. Only PP must vanish in inactive classes.
     pp_fields = ["PP" * lpad(i, 4, '0') for i in 1:31]
@@ -149,7 +143,7 @@ function check_picoeuk(rundir, tracers, classes)
     records = filter(startswith("DARONE_LIGHT "), readlines(log))
     length(records) == 3 || error("Expected one initialisation and two reactions")
     # The second call uses the initial state with the end-of-step light clock.
-    raw = picoeuk_light(records[1], tracers, -1, 0.0)
+    raw = picoeuk_light(records[1], tracers, -99, 0.0)
     initial = picoeuk_light(records[2], tracers, 1, PICOEUK_STEP)
     second = picoeuk_light(records[3], tracers, 2, 2 * PICOEUK_STEP)
     expected = Dict("DIC" => 2000.0, "ALK" => 2300.0, PICOEUK_INPUTS...)
@@ -165,6 +159,7 @@ function check_picoeuk(rundir, tracers, classes)
 
     forcing = parameters(rundir, "darwin_params.txt", :DARWIN_FORCING_PARAMS)
     params = parameters(rundir, "darwin_params.txt", :DARWIN_PARAMS)
+    forcing["PARCONST"] == PICOEUK_SURFACE_PAR || error("Unexpected surface PAR")
     iszero(forcing["WINDCONST"]) && iszero(params["ALPFE"]) ||
         error("Expected zero wind and atmospheric iron input")
     params["DARWIN_CHLINITBALANCED"] == "T" || error("Expected balanced chlorophyll")
@@ -172,11 +167,11 @@ function check_picoeuk(rundir, tracers, classes)
     for field in ("MORT", "MORT2", "BIOSINK", "BIOSWIM", "RESPRATE")
         all(iszero, trait_values(traits[field], 50)[3:4]) || error("Active $field")
     end
-    optical = parameters(rundir, "darwin_traits.txt", :DARWIN_RT_DEPTRAITS)
-    alpha = reshape(trait_values(optical["ALPHACHL"], 50 * 13), 50, 13)
-    for i in 3:4
-        all(>=(0), alpha[i, :]) && sum(alpha[i, :]) > 0 || error("Invalid ALPHACHL for $i")
-    end
+    dependent = parameters(rundir, "darwin_traits.txt", :DARWIN_DEPENDENT_TRAITS)
+    minimum_ratio = trait_values(dependent["CHL2CMIN"], 50)[3:4]
+    alpha = trait_values(dependent["ALPHA_MEAN"], 50)[3:4]
+    all(iszero, minimum_ratio) || error("Expected zero minimum Chl:C without RADTRANS")
+    all(>(0), alpha) || error("Expected positive photosynthetic slopes")
     pc, pp = picoeuk_step(rundir, tracers, initial, second, classes, params["R_OP"])
     return Dict(
         "raw" => raw,
@@ -184,7 +179,8 @@ function check_picoeuk(rundir, tracers, classes)
         "pc_per_s" => pc,
         "pp_mmol_C_m3_s" => pp,
         "initial" => initial,
-        "alphachl" => Dict("c03" => alpha[3, :], "c04" => alpha[4, :]),
+        "ALPHA_MEAN" => alpha,
+        "CHL2CMIN" => minimum_ratio,
     )
 end
 
@@ -197,8 +193,8 @@ function run_picoeuk(directory)
     reference["sources"] == baseline["sources"] &&
     reference["sources"]["DarOne"] == string(pkgversion(DarOne)) ||
         error("DarOne sources changed")
-    root = joinpath(directory, "light")
-    isdir(root) || build_reference(directory, "light")
+    root = joinpath(directory, "scalar-light")
+    isdir(root) || build_reference(directory, "scalar-light")
     manifest = joinpath(
         root, "verification", DarOne.base_configuration, "build", "build.toml"
     )
@@ -206,8 +202,9 @@ function run_picoeuk(directory)
     return withenv("DARONE_MITGCM_PATH" => root) do
         executable = DarOne.executable_path()
         build = TOML.parsefile(manifest)
-        build["mode"] == "light" && file_hash(executable) == build["sha256"]["mitgcmuv"] ||
-            error("Expected the traced cycling build at $executable")
+        build["mode"] == "scalar-light" &&
+        file_hash(executable) == build["sha256"]["mitgcmuv"] ||
+            error("Expected the scalar-light cycling build at $executable")
         results = mktempdir(directory; prefix="picoeuk-", cleanup=false)
         config, rundir = DarOne.create_MITgcm_config(basename(results))
         ispath(dirname(rundir)) && error("Run already exists: $rundir")
@@ -262,10 +259,12 @@ function picoeuk_fixture(inputs)
         "time_seconds" => [0.0, inputs["deltaTtracer"]],
         "nsubtime" => inputs["nsubtime"],
         "raw" => Dict(name => raw["state"][name] for name in ("Chl03", "Chl04")),
+        "surface_par_uEin_m2_s" => PICOEUK_SURFACE_PAR,
         "raw_par_uEin_m2_s" => raw["par_uEin_m2_s"],
         "reaction_par_uEin_m2_s" => initial["par_uEin_m2_s"],
         "reaction_light_time_seconds" => initial["light_time_seconds"],
-        "alphachl" => run["alphachl"],
+        "ALPHA_MEAN" => run["ALPHA_MEAN"],
+        "CHL2CMIN" => run["CHL2CMIN"],
         "pc_per_s" => run["pc_per_s"],
         "pp_mmol_C_m3_s" => run["pp_mmol_C_m3_s"],
         "state" => states,

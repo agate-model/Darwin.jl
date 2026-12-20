@@ -16,16 +16,12 @@ concurrency:
 
 jobs:
   test:
-    name: Julia ${{ matrix.julia }} / Agate ${{ matrix.agate }}
+    name: Julia ${{ matrix.julia }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - julia: '1.11'
-            agate: '0.20.0'
-          - julia: '1'
-            agate: 'latest compatible'
+        julia: ['1.11', '1']
     steps:
       - uses: actions/checkout@v4
       - uses: julia-actions/setup-julia@v3
@@ -38,14 +34,9 @@ jobs:
         shell: julia --color=yes --project=. {0}
         env:
           JULIA_PKG_PRECOMPILE_AUTO: '0'
-          AGATE_VERSION: ${{ matrix.agate }}
         run: |
           using Pkg
-          if ENV["AGATE_VERSION"] == "latest compatible"
-              Pkg.instantiate()
-          else
-              Pkg.add(name="Agate", version=VersionNumber(ENV["AGATE_VERSION"]))
-          end
+          Pkg.instantiate()
           Pkg.status()
           Pkg.test(; allow_reresolve=false)
 

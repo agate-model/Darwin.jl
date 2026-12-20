@@ -1,4 +1,5 @@
 using Agate.Components: composition
+using Agate.Diagnostics: NPP, biogeochemical_diagnostics
 using Agate.Introspection: pfts, plankton_diameters, plankton_tracers, tracer_indices
 using Agate.ModelFamilies: component_definitions
 using Agate.Runtime: ode_problem
@@ -126,7 +127,8 @@ include(joinpath(@__DIR__, "..", "validation", "darone", "fixtures.jl"))
             initial = zeros(length(indices))
             initial[indices.POSi] = first(reference["POSi"])
             initial[indices.SiO2] = first(reference["SiO2"])
-            problem = ode_problem(model, initial, step; fixed_tracers)
+            auxiliary = (temperature=box["temperature_C"], PAR=0.0)
+            problem = ode_problem(model, initial, step; fixed_tracers, auxiliary)
             tendency = similar(problem.u0)
             problem.f(tendency, problem.u0, problem.p, 0.0)
 
@@ -136,6 +138,77 @@ include(joinpath(@__DIR__, "..", "validation", "darone", "fixtures.jl"))
             @test particulate ≈ only(diff(reference["POSi"])) atol = 1e-13 rtol = 0
             @test dissolved ≈ only(diff(reference["SiO2"])) atol = 1e-13 rtol = 0
             @test particulate + dissolved ≈ 0 atol = 1e-13
+        end
+    end
+
+    @testset "PicoEuk phototrophy" begin
+        parameters = model.parameters
+        for (name, field) in (
+            (:maximum_photosynthetic_rate, "PCMAX"),
+            (:nitrate_half_saturation, "KSATNO3"),
+            (:phosphate_half_saturation, "KSATPO4"),
+            (:iron_half_saturation, "KSATFET"),
+        )
+            @test parameters[name] ≈ classes[field][3:4] rtol = 1e-12
+        end
+
+        # These two traits depend on the light configuration used by DarOne.
+        @test parameters.chlorophyll_specific_slope ≈ picoeuk["ALPHA_MEAN"] rtol = 1e-12
+        @test parameters.minimum_chlorophyll_ratio == picoeuk["CHL2CMIN"]
+
+        # Use the balanced pigments and the light entering the first reaction.
+        auxiliary = (
+            temperature=picoeuk["temperature_C"], PAR=picoeuk["reaction_par_uEin_m2_s"]
+        )
+        tracers = (
+            c03=:PicoEuk_1_carbon,
+            Chl03=:PicoEuk_1_chlorophyll,
+            c04=:PicoEuk_2_carbon,
+            Chl04=:PicoEuk_2_chlorophyll,
+            DIC=:DIC,
+            NO3=:NO3,
+            PO4=:PO4,
+            FeT=:FeT,
+        )
+        indices = tracer_indices(model)
+        initial = zeros(length(indices))
+        for (name, tracer) in pairs(tracers)
+            initial[indices[tracer]] = first(picoeuk["state"][string(name)])
+        end
+
+        step = only(diff(picoeuk["time_seconds"]))
+        problem = ode_problem(model, initial, step; auxiliary)
+        tendency = similar(problem.u0)
+        problem.f(tendency, problem.u0, problem.p, 0.0)
+        for (name, tracer) in pairs(tracers)
+            before, after = picoeuk["state"][string(name)]
+            change = step * tendency[indices[tracer]]
+            @test change ≈ after - before atol = 8eps(before) rtol = 1e-12
+        end
+        @test all(
+            iszero(tendency[i]) for
+            (tracer, i) in pairs(indices) if tracer ∉ values(tracers)
+        )
+
+        for name in ("c03", "c04")
+            tracer = tracers[Symbol(name)]
+            for (specific, field) in ((false, "pp_mmol_C_m3_s"), (true, "pc_per_s"))
+                rate = biogeochemical_diagnostics(model, NPP; tracer, specific)
+                observed = only(rate(model, initial; auxiliary))
+                @test observed ≈ picoeuk[field][name] rtol = 1e-12
+            end
+        end
+
+        # DarOne PC0003 (s⁻¹) with the fixture pigments supplied explicitly,
+        # darwin_chlInitBalanced off and one input changed per run.
+        pc = biogeochemical_diagnostics(model, NPP; tracer=tracers.c03, specific=true)
+        cold = (; auxiliary..., temperature=10.0)
+        @test only(pc(model, initial; auxiliary=cold)) ≈ 5.705097205866662e-6 rtol = 1e-12
+        for (resource, concentration, expected) in
+            ((:PO4, 5e-4, 2.804928071678799e-6), (:FeT, 1e-6, 4.271833499135596e-6))
+            depleted = copy(initial)
+            depleted[indices[resource]] = concentration
+            @test only(pc(model, depleted; auxiliary)) ≈ expected rtol = 1e-12
         end
     end
 end
