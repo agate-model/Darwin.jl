@@ -1,0 +1,44 @@
+reference_sha256 = "4a13a906567fcb044b94c7a7a1d487a9c153cb51d59b5175785d886da9e49872"
+base_reference_sha256 = "c25cfa0e936ba2a4e8d870c54903a8664e05e7227110885a2afaa8b1a2678a7f"
+executable_sha256 = "13d16137fe4ef8d5c25a7adbb16f36b1f203a29677d73b684fe6e292f511d2a4"
+darwin_params_sha256 = "ef887d9046278f6f14e98b2ab6bb04f5211bfdc983fecf548a8f7c15ed22e6fb"
+
+# Start from darone-phototrophs-v1. Preserve its dissolved supply, zero grazing
+# and zero calcification. Restore data.traits mortality rates for both terms.
+# For the listed indices j, set C = 0.05 + 0.005j and Chl = C * (0.041 + 0.004j)
+# for phototrophs. Multiply both c10 and Chl10 by ten before diaz_ini_fac.
+[experiment]
+DarOne = "0.2.1"
+build = "scalar-light"
+PARconst = 0.0
+darwin_chlInitBalanced = false
+diaz_ini_fac = 0.1
+fracCDOM = 0.0
+zero_traits = ["XMIN", "ACCLIMTIMESCL", "BIOSINK", "GRAZEMAX"]
+zero_rates = ["Knita", "Knitb", "kDOC", "kDON", "kDOP", "kDOFe", "kPOC", "kPON", "kPOP", "kPOFe", "kPOSi"]
+
+[changed_input_sha256]
+"data.darwin" = "cdfcdabea512e7e75b105d09102e2db972e5ef1f43d3bed7603376a85dcaf48f"
+"data.ptracers" = "9820fc745ee3653f5b1a2525188bf1516a2e3cabebe61ecfdd4f5c5975c0494f"
+"data.diagnostics" = "887053d4b043a6e436f73ab731f7ef8c0e1740a9c1c2073385b5376dc8ff4e7d"
+
+[cases.linear]
+tRef = 10.0
+"MORT2(:)" = 0.0
+darwin_traits_sha256 = "212a9a1ee2286122edec3f42656ca31e8ed43d202df93c2a5fff46b13edb6796"
+data_sha256 = "7fbdb2150eec73a91a7bb2afda23429eb2b9547dee2e0770865f090b24230da8"
+data_traits_sha256 = "8cdbae7cb17515dc4cb81e187845b2335846d1d7fc9e586a9b7551ea1f92f7c7"
+
+[cases.quadratic]
+tRef = 30.0
+"MORT(:)" = 0.0
+darwin_traits_sha256 = "824e12a0e5ca52b7720ac6dbd3e2f25a896328284cb673a6c175a2fa8b5474ab"
+data_sha256 = "419a002b7a1dbe51f7eca2e3ca1da1cc70fd71f05aa4363f05d651061a4fa609"
+data_traits_sha256 = "a826e1e696b609d56a5afe0f1b076fdf2b0d8cfa7115674aaa5c60608e1625cb"
+
+[cases.split]
+tRef = 20.0
+"EXPORTFRACMORT2(10)" = 0.75
+darwin_traits_sha256 = "0d523ad84362ce73297a9dfba6a16f0148ded6605267357b010dc1559a00e2a8"
+data_sha256 = "aaaa53495ad8222d2fe7c40165c3255971a08a249620ebcaddaf2b631944cb93"
+data_traits_sha256 = "4898f89bb24a29451cc17bc5d8260c6553fb7eb120bd942f00a8e64451b3ece7"

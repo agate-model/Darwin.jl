@@ -14,12 +14,16 @@ using Agate.Processes:
     Geider,
     Growth,
     Liebig,
+    LinearMortality,
     LinearRemineralization,
     Monod,
+    Mortality,
     NutrientLimitation,
     NutrientResponse,
     Photoacclimation,
+    Products,
     Q10,
+    QuadraticMortality,
     Remineralization,
     Temperature,
     Wroblewski1977
@@ -40,7 +44,13 @@ the explicit-bacteria experiment of [Follett et al. (2022)](https://doi.org/10.1
 All 31 phototrophs grow with prognostic chlorophyll. Diazo and Tricho meet their
 nitrogen demand by fixation. The other phototrophs use ammonium, nitrite and
 nitrate. Diatom also requires silicate. Particulate silica dissolves at its 20 °C rate.
-Calcification and grazing are disabled. Zoo and Bact remain inactive.
+Temperature-dependent linear and quadratic mortality act on all 50 classes.
+Mortality supplies dissolved and particulate organic matter and particulate silica.
+This reduction uses a zero biomass floor and omits CDOM, grazing and calcification.
+Mortality export fractions vary linearly with log volume. For diameters outside
+the reference range, check both export fractions and override them if needed.
+The 16 Zoo quadratic rates are positional. Supply `zoo_quadratic_mortality_rate`
+when changing the Zoo size grid.
 Supply `temperature` (°C) and local `PAR` (µmol photons m⁻² s⁻¹) as Agate
 auxiliary fields.
 Keywords are forwarded to `Agate.Construction.construct`.
@@ -134,6 +144,14 @@ function Agate.ModelFamilies.component_definitions(::Follett2022)
         NO3=Pool(:nitrogen),
         PO4=Pool(:phosphorus),
         FeT=Pool(:iron),
+        DOC=Pool(:carbon),
+        DON=Pool(:nitrogen),
+        DOP=Pool(:phosphorus),
+        DOFe=Pool(:iron),
+        POC=Pool(:carbon),
+        PON=Pool(:nitrogen),
+        POP=Pool(:phosphorus),
+        POFe=Pool(:iron),
         POSi=Pool(:silicon),
         SiO2=Pool(:silicon),
     )
@@ -211,6 +229,41 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
         )
     end
 
+    function mortality(formulation, fraction; phototroph, zoo, bacteria)
+        rates = (
+            Pro=phototroph,
+            Syn=phototroph,
+            PicoEuk=phototroph,
+            Cocco=phototroph,
+            Diazo=phototroph,
+            Tricho=phototroph,
+            Diatom=phototroph,
+            Dino=phototroph,
+            Zoo=zoo,
+            Bact=bacteria,
+        )
+        # Both routes deliver diatom silicon to opal, regardless of the organic split.
+        products = Products(
+            (
+                particulate=(
+                    carbon=:POC, nitrogen=:PON, phosphorus=:POP, iron=:POFe, silicon=:POSi
+                ),
+                dissolved=(
+                    carbon=:DOC, nitrogen=:DON, phosphorus=:DOP, iron=:DOFe, silicon=:POSi
+                ),
+            );
+            fractions=(particulate=fraction,),
+            fraction_axes=(particulate=:plankton,),
+        )
+        return Mortality(
+            formulation;
+            plankton=keys(rates),
+            factors=(temperature=temperature(:mortality_q10),),
+            bindings=(rate=rates,),
+            products,
+        )
+    end
+
     return (
         pro_syn_growth=mixed_din_growth(
             (:Pro, :Syn);
@@ -274,6 +327,20 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
             phosphate=:dino_phosphate_half_saturation,
             iron=:dino_iron_half_saturation,
         ),
+        linear_mortality=mortality(
+            LinearMortality(),
+            :linear_mortality_export_fraction;
+            phototroph=:phototroph_linear_mortality_rate,
+            zoo=:heterotroph_linear_mortality_rate,
+            bacteria=:heterotroph_linear_mortality_rate,
+        ),
+        quadratic_mortality=mortality(
+            QuadraticMortality(),
+            :quadratic_mortality_export_fraction;
+            phototroph=:quadratic_mortality_rate,
+            zoo=:zoo_quadratic_mortality_rate,
+            bacteria=:quadratic_mortality_rate,
+        ),
         silica_dissolution=Remineralization(
             LinearRemineralization();
             sources=:POSi,
@@ -335,6 +402,15 @@ function Agate.Parameters.parameter_definitions(::Follett2022)
         daily_capacity=1.3355, capacity_exponent=-0.10, iron_ratio=iron_to_carbon
     )
 
+    # The tabulated EXPORTFRACMORT and EXPORTFRACMORT2 increase by 0.0313
+    # per log-volume bin. Interpolate in log volume for custom diameters.
+    function export_fraction(coefficients, diameter)
+        bin = (log10(π * diameter^3 / 6) + 1.413) / 0.513
+        return coefficients.first_fraction + coefficients.increment * bin
+    end
+    export_law = AllometricParam(export_fraction; first_fraction=0.0187, increment=0.0313)
+    mortality_export = DiameterIndexedVectorDefault(export_law; default=0)
+
     maximum_quantum_yield = 4e-5 # mmol C per µmol photons
     chlorophyll_specific_absorption = 0.02 # m² per mg Chl, Darwin3 without RADTRANS
 
@@ -392,6 +468,14 @@ function Agate.Parameters.parameter_definitions(::Follett2022)
         diatom_q10=Parameter(exp(10 * 0.0445)),
         dino_q10=Parameter(exp(10 * 0.0513)),
         reference_temperature=Parameter(20.0),
+        mortality_q10=Parameter(exp(10 * 0.0438)),
+        phototroph_linear_mortality_rate=Parameter(8e-7),
+        heterotroph_linear_mortality_rate=Parameter(2e-7),
+        quadratic_mortality_rate=Parameter(1e-7),
+        # DarOne data.traits sets c32–36 and c37–47 separately.
+        zoo_quadratic_mortality_rate=Parameter(vcat(fill(1e-7, 5), fill(1e-6, 11))),
+        linear_mortality_export_fraction=Parameter(mortality_export),
+        quadratic_mortality_export_fraction=Parameter(mortality_export),
         silica_dissolution_rate=Parameter(1.5432e-7), # DarOne kPOSi in s⁻¹ at 20 °C
     )
 end
