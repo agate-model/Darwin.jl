@@ -361,4 +361,36 @@ include(joinpath(@__DIR__, "..", "validation", "darone", "fixtures.jl"))
             @test biomass_nitrogen + din ≈ case["Nfix"] rtol = 1e-12
         end
     end
+
+    @testset "Equal-diameter DarOne controls" begin
+        boxes = load_fixture(joinpath(@__DIR__, "fixtures", "darone-equal-diameter-v1"))
+        drivers = (temperature=boxes["temperature_C"], PAR=boxes["reaction_par_uEin_m2_s"])
+        step = boxes["step_seconds"]
+        indices = tracer_indices(model)
+        start = zeros(length(indices))
+        start[indices.DIC] = boxes["initial"]["DIC"]
+        start[indices.Diazo_1_carbon] = boxes["initial"]["carbon"]
+        tendency = similar(start)
+
+        # Of c05, c10 and c15, only c10 currently grows in Darwin.jl.
+        @testset "$name" for name in ("diazo", "diazo_low_phosphate", "diazo_low_iron")
+            case = boxes["cases"][name]
+            start[indices.Diazo_1_chlorophyll] = case["initial_chlorophyll"]
+            for (pool, concentration) in case["supply"]
+                start[indices[Symbol(pool)]] = concentration
+            end
+            run = ode_problem(model, start, step; auxiliary=drivers)
+            run.f(tendency, run.u0, run.p, 0.0)
+            production = tendency[indices.Diazo_1_carbon]
+            @test production ≈ case["production"] rtol = 1e-12
+            @test production * model.parameters.nitrogen_to_carbon[10] ≈ case["Nfix"] rtol =
+                1e-12
+            change = step * tendency[indices.Diazo_1_chlorophyll]
+            @test change ≈ case["chlorophyll"] - case["initial_chlorophyll"] rtol = 1e-12
+            @test -tendency[indices.DIC] ≈ case["production"] rtol = 1e-12
+            for (pool, uptake) in case["uptake"]
+                @test -tendency[indices[Symbol(pool)]] ≈ uptake rtol = 1e-12
+            end
+        end
+    end
 end

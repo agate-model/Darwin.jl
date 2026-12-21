@@ -1,0 +1,36 @@
+reference_sha256 = "f5d733f65be93b31c7024017a1d328053608a62074fbc9395181beebd3648adf"
+base_reference_sha256 = "72fb546a69143514403eb5832f25c9cf90fb8f92fb679bca336246155bc73c33"
+executable_sha256 = "13d16137fe4ef8d5c25a7adbb16f36b1f203a29677d73b684fe6e292f511d2a4"
+darwin_params_sha256 = "54fca86abdf58a595fffb2749698f429483c788b138c917f43ef9eec7555e186"
+darwin_traits_sha256 = "ec84ae3836b57a87f2f37ffa6d72130d6aaf058c4eb7586a971edfa9e2d637a5"
+
+# Start from configure_picoeuk at Darwin.jl 3e620d8. Clear c03, Chl03, c04
+# and Chl04, then set each supply in the order shown in reference.toml.
+# Set the active carbon and pigment inputs to 0.1 and 0.01 for c05 or c15,
+# or 1.0 and 0.1 for c10 before DarOne applies diaz_ini_fac.
+[experiment]
+DarOne = "0.2.1"
+build = "scalar-light"
+darwin_chlInitBalanced = false
+Knita = 0.0
+Knitb = 0.0
+diaz_ini_fac = 0.1
+# Set each of these traits to zero for each class index.
+zero_traits = ["MORT", "MORT2", "BIOSINK"]
+class_indices = [5, 10, 15]
+"fields(78:93,1)" = ["C_NH4", "C_NO2", "C_NO3", "C_DIN", "C_Fe", "C_PO4", "C_Si", "C_DIC", "C_DICPIC", "S_O2", "S_ALK", "C_ALK", "C_O2", "gDAR17", "gDAR18", "gDAR19"]
+"fields(5:7,11)" = ["PC0005", "PC0010", "PC0015"]
+
+[changed_input_sha256]
+"data.darwin" = "c275c77646567ed6e2b40145a1f905ad28891830e9aa4937f4b53f7f6068004d"
+"data.traits" = "446657dd353332e4af504ce71eaf255c5e3bff5fe608e69d66f66066a4f4487f"
+"data.diagnostics" = "887053d4b043a6e436f73ab731f7ef8c0e1740a9c1c2073385b5376dc8ff4e7d"
+
+[changed_input_sha256."data.ptracers"]
+cocco = "07d56fbd2ec44f102ca4a31a7ff97b18d10c85e965f2b678d740dfb9ca10ad12"
+diazo = "6eef1f68221898b7b671dc2f22fee39f349bf954692a5484dad46f4f62ea372d"
+diatom = "cd590dd38e9ae96013b05d97a5374ede99a013ef955d4fa09edc4e58d44e1016"
+cocco_swapped = "e4660f5f7162dd22d3054e3a65c552f583a288f7dd3473a83a65453449ee495d"
+diazo_low_phosphate = "72699a397be19dd5afa9263ae14f672456b5fd7a8af8cd1b64fc28747317a415"
+diazo_low_iron = "db0c2520404e1b6da6d614da057c4672afc94f6f24ac3bf27bfd9755494c191f"
+diatom_low_silicate = "1a41dbf745be6c4eb312115daa2ce0f928148ab6b2bd4576da270b456c2699db"
