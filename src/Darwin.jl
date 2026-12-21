@@ -37,11 +37,10 @@ end
 
 Construct the Darwin model through Agate. The default `:Follett2022` variant targets
 the explicit-bacteria experiment of [Follett et al. (2022)](https://doi.org/10.1073/pnas.2110993118).
-The current implementation includes particulate silica dissolution at its 20 °C rate
-and growth with prognostic chlorophyll for PicoEuk, Cocco, Diazo, Tricho and Diatom.
-PicoEuk, Cocco and Diatom use ammonium, nitrite and nitrate. Diatom also requires silicate.
-Cocco produces organic carbon only. Calcification is disabled.
-Diazo and Tricho meet all their nitrogen demand by fixation. Other plankton remain inactive.
+All 31 phototrophs grow with prognostic chlorophyll. Diazo and Tricho meet their
+nitrogen demand by fixation. The other phototrophs use ammonium, nitrite and
+nitrate. Diatom also requires silicate. Particulate silica dissolves at its 20 °C rate.
+Calcification and grazing are disabled. Zoo and Bact remain inactive.
 Supply `temperature` (°C) and local `PAR` (µmol photons m⁻² s⁻¹) as Agate
 auxiliary fields.
 Keywords are forwarded to `Agate.Construction.construct`.
@@ -160,24 +159,6 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
             ),
         ),
     )
-    picoeuk_nutrients = NutrientLimitation(
-        Liebig();
-        responses=(
-            nitrogen=nitrogen(:ammonium_half_saturation, :nitrate_half_saturation),
-            phosphorus=monod(:PO4, :phosphate_half_saturation),
-            iron=monod(:FeT, :iron_half_saturation),
-        ),
-    )
-    cocco_nutrients = NutrientLimitation(
-        Liebig();
-        responses=(
-            nitrogen=nitrogen(
-                :cocco_ammonium_half_saturation, :cocco_nitrate_half_saturation
-            ),
-            phosphorus=monod(:PO4, :cocco_phosphate_half_saturation),
-            iron=monod(:FeT, :cocco_iron_half_saturation),
-        ),
-    )
     diazotroph_nutrients = NutrientLimitation(
         Liebig();
         responses=(
@@ -209,24 +190,54 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
         Q10(:plankton); bindings=(; q10, reference_temperature=:reference_temperature)
     )
 
-    return (
-        picoeuk_growth=Growth(
-            photoacclimation;
-            plankton=:PicoEuk,
-            reference_resource=:DIC,
-            additional_resources=(nitrogen=(:NH4, :NO2, :NO3), phosphorus=:PO4, iron=:FeT),
-            factors=(nutrients=picoeuk_nutrients, temperature=temperature(:q10)),
-            bindings=(; maximum_rate=:maximum_photosynthetic_rate, pigment_bindings...),
-        ),
-        cocco_growth=Growth(
-            photoacclimation;
-            plankton=:Cocco,
-            reference_resource=:DIC,
-            additional_resources=(nitrogen=(:NH4, :NO2, :NO3), phosphorus=:PO4, iron=:FeT),
-            factors=(nutrients=cocco_nutrients, temperature=temperature(:cocco_q10)),
-            bindings=(;
-                maximum_rate=:cocco_maximum_photosynthetic_rate, pigment_bindings...
+    function mixed_din_growth(
+        plankton; maximum_rate, q10, ammonium, nitrate, phosphate, iron
+    )
+        nutrients = NutrientLimitation(
+            Liebig();
+            responses=(
+                nitrogen=nitrogen(ammonium, nitrate),
+                phosphorus=monod(:PO4, phosphate),
+                iron=monod(:FeT, iron),
             ),
+        )
+        return Growth(
+            photoacclimation;
+            plankton,
+            reference_resource=:DIC,
+            additional_resources=(nitrogen=(:NH4, :NO2, :NO3), phosphorus=:PO4, iron=:FeT),
+            factors=(; nutrients, temperature=temperature(q10)),
+            bindings=(; maximum_rate, pigment_bindings...),
+        )
+    end
+
+    return (
+        pro_syn_growth=mixed_din_growth(
+            (:Pro, :Syn);
+            maximum_rate=:pro_syn_maximum_photosynthetic_rate,
+            q10=:pro_syn_q10,
+            ammonium=:pro_syn_ammonium_half_saturation,
+            nitrate=:pro_syn_nitrate_half_saturation,
+            phosphate=:pro_syn_phosphate_half_saturation,
+            iron=:pro_syn_iron_half_saturation,
+        ),
+        picoeuk_growth=mixed_din_growth(
+            :PicoEuk;
+            maximum_rate=:maximum_photosynthetic_rate,
+            q10=:q10,
+            ammonium=:ammonium_half_saturation,
+            nitrate=:nitrate_half_saturation,
+            phosphate=:phosphate_half_saturation,
+            iron=:iron_half_saturation,
+        ),
+        cocco_growth=mixed_din_growth(
+            :Cocco;
+            maximum_rate=:cocco_maximum_photosynthetic_rate,
+            q10=:cocco_q10,
+            ammonium=:cocco_ammonium_half_saturation,
+            nitrate=:cocco_nitrate_half_saturation,
+            phosphate=:cocco_phosphate_half_saturation,
+            iron=:cocco_iron_half_saturation,
         ),
         diazotroph_growth=Growth(
             photoacclimation;
@@ -253,6 +264,15 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
                 pigment_bindings...,
                 maximum_chlorophyll_ratio=:diatom_maximum_chlorophyll_ratio,
             ),
+        ),
+        dino_growth=mixed_din_growth(
+            :Dino;
+            maximum_rate=:dino_maximum_photosynthetic_rate,
+            q10=:dino_q10,
+            ammonium=:dino_ammonium_half_saturation,
+            nitrate=:dino_nitrate_half_saturation,
+            phosphate=:dino_phosphate_half_saturation,
+            iron=:dino_iron_half_saturation,
         ),
         silica_dissolution=Remineralization(
             LinearRemineralization();
@@ -283,6 +303,8 @@ function Agate.Parameters.parameter_definitions(::Follett2022)
         nutrient_exponent = capacity_exponent + 0.27 - 0.17 + 0.27
         return (;
             maximum_rate=volume_law(daily_capacity / 86400, capacity_exponent),
+            ammonium_half_saturation=volume_law(0.5 * nitrate_prefactor, nutrient_exponent),
+            nitrate_half_saturation=volume_law(nitrate_prefactor, nutrient_exponent),
             phosphate_half_saturation=volume_law(
                 nitrate_prefactor * phosphorus_to_carbon / nitrogen_to_carbon,
                 nutrient_exponent,
@@ -294,6 +316,9 @@ function Agate.Parameters.parameter_definitions(::Follett2022)
             nutrient_exponent,
         )
     end
+    pro_syn = growth_traits(;
+        daily_capacity=1.1063, capacity_exponent=0.28, iron_ratio=iron_to_carbon
+    )
     picoeuk = growth_traits(;
         daily_capacity=1.2066, capacity_exponent=0.28, iron_ratio=iron_to_carbon
     )
@@ -306,6 +331,9 @@ function Agate.Parameters.parameter_definitions(::Follett2022)
     diatom = growth_traits(;
         daily_capacity=2.5383, capacity_exponent=-0.10, iron_ratio=iron_to_carbon
     )
+    dino = growth_traits(;
+        daily_capacity=1.3355, capacity_exponent=-0.10, iron_ratio=iron_to_carbon
+    )
 
     maximum_quantum_yield = 4e-5 # mmol C per µmol photons
     chlorophyll_specific_absorption = 0.02 # m² per mg Chl, Darwin3 without RADTRANS
@@ -316,41 +344,39 @@ function Agate.Parameters.parameter_definitions(::Follett2022)
         iron_to_carbon=Parameter(iron_to_carbon),
         diazotroph_iron_to_carbon=Parameter(diazotroph_iron_to_carbon),
         silicon_to_carbon=Parameter(silicon_to_carbon),
-        maximum_photosynthetic_rate=picoeuk.maximum_rate,
-        ammonium_half_saturation=volume_law(
-            0.5 * picoeuk.nitrate_prefactor, picoeuk.nutrient_exponent
-        ),
         ammonium_inhibition=Parameter(4.6), # m³ per mmol N
-        nitrate_half_saturation=volume_law(
-            picoeuk.nitrate_prefactor, picoeuk.nutrient_exponent
-        ),
+        pro_syn_maximum_photosynthetic_rate=pro_syn.maximum_rate,
+        pro_syn_ammonium_half_saturation=pro_syn.ammonium_half_saturation,
+        pro_syn_nitrate_half_saturation=pro_syn.nitrate_half_saturation,
+        pro_syn_phosphate_half_saturation=pro_syn.phosphate_half_saturation,
+        pro_syn_iron_half_saturation=pro_syn.iron_half_saturation,
+        maximum_photosynthetic_rate=picoeuk.maximum_rate,
+        ammonium_half_saturation=picoeuk.ammonium_half_saturation,
+        nitrate_half_saturation=picoeuk.nitrate_half_saturation,
         phosphate_half_saturation=picoeuk.phosphate_half_saturation,
         iron_half_saturation=picoeuk.iron_half_saturation,
         cocco_maximum_photosynthetic_rate=cocco.maximum_rate,
-        cocco_ammonium_half_saturation=volume_law(
-            0.5 * cocco.nitrate_prefactor, cocco.nutrient_exponent
-        ),
-        cocco_nitrate_half_saturation=volume_law(
-            cocco.nitrate_prefactor, cocco.nutrient_exponent
-        ),
+        cocco_ammonium_half_saturation=cocco.ammonium_half_saturation,
+        cocco_nitrate_half_saturation=cocco.nitrate_half_saturation,
         cocco_phosphate_half_saturation=cocco.phosphate_half_saturation,
         cocco_iron_half_saturation=cocco.iron_half_saturation,
         diazotroph_maximum_photosynthetic_rate=diazotroph.maximum_rate,
         diazotroph_phosphate_half_saturation=diazotroph.phosphate_half_saturation,
         diazotroph_iron_half_saturation=diazotroph.iron_half_saturation,
         diatom_maximum_photosynthetic_rate=diatom.maximum_rate,
-        diatom_ammonium_half_saturation=volume_law(
-            0.5 * diatom.nitrate_prefactor, diatom.nutrient_exponent
-        ),
-        diatom_nitrate_half_saturation=volume_law(
-            diatom.nitrate_prefactor, diatom.nutrient_exponent
-        ),
+        diatom_ammonium_half_saturation=diatom.ammonium_half_saturation,
+        diatom_nitrate_half_saturation=diatom.nitrate_half_saturation,
         diatom_phosphate_half_saturation=diatom.phosphate_half_saturation,
         diatom_iron_half_saturation=diatom.iron_half_saturation,
         silicate_half_saturation=volume_law(
             diatom.nitrate_prefactor * silicon_to_carbon / nitrogen_to_carbon,
             diatom.nutrient_exponent,
         ),
+        dino_maximum_photosynthetic_rate=dino.maximum_rate,
+        dino_ammonium_half_saturation=dino.ammonium_half_saturation,
+        dino_nitrate_half_saturation=dino.nitrate_half_saturation,
+        dino_phosphate_half_saturation=dino.phosphate_half_saturation,
+        dino_iron_half_saturation=dino.iron_half_saturation,
         chlorophyll_specific_slope=Parameter(
             maximum_quantum_yield * chlorophyll_specific_absorption
         ),
@@ -359,10 +385,12 @@ function Agate.Parameters.parameter_definitions(::Follett2022)
         minimum_chlorophyll_ratio=Parameter(0.0),
         acclimation_rate=Parameter(1 / (2 * 86400)),
         minimum_par=Parameter(0.1),
+        pro_syn_q10=Parameter(exp(10 * 0.0756)),
         q10=Parameter(exp(10 * 0.0637)),
         cocco_q10=Parameter(exp(10 * 0.0351)),
         diazotroph_q10=Parameter(exp(10 * 0.0756)),
         diatom_q10=Parameter(exp(10 * 0.0445)),
+        dino_q10=Parameter(exp(10 * 0.0513)),
         reference_temperature=Parameter(20.0),
         silica_dissolution_rate=Parameter(1.5432e-7), # DarOne kPOSi in s⁻¹ at 20 °C
     )

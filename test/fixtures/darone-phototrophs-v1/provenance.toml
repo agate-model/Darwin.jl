@@ -1,0 +1,29 @@
+reference_sha256 = "c25cfa0e936ba2a4e8d870c54903a8664e05e7227110885a2afaa8b1a2678a7f"
+base_reference_sha256 = "f5d733f65be93b31c7024017a1d328053608a62074fbc9395181beebd3648adf"
+executable_sha256 = "13d16137fe4ef8d5c25a7adbb16f36b1f203a29677d73b684fe6e292f511d2a4"
+darwin_params_sha256 = "0d53626c68a7623e32e6128734a3bbfc0694395abd212978e701de6c30ca3b49"
+darwin_traits_sha256 = "8a47d8bba36a5fab638ab30d7c68ead3a369361019639726bc215ae7cfebee74"
+
+# Start from the darone-equal-diameter-v1 Cocco box and keep its supply and
+# diagnostics. For j = 1:31 set C = 0.04 + 0.002j and Chl = C * (0.041 + 0.004j).
+# Multiply both inputs by ten for c10–14 to offset diaz_ini_fac.
+[experiment]
+DarOne = "0.2.1"
+build = "scalar-light"
+tRef = 15.0
+darwin_chlInitBalanced = false
+Knita = 0.0
+Knitb = 0.0
+diaz_ini_fac = 0.1
+"a_R_PICPOC(4)" = 0.0
+"MORT(1:31)" = 0.0
+"MORT2(1:31)" = 0.0
+"BIOSINK(1:31)" = 0.0
+"GRAZEMAX(:)" = 0.0
+
+[changed_input_sha256]
+"data" = "db9137493cf129ad2181456e1d658382cffab63c14b1a8a38a50ca9ecb60b275"
+"data.darwin" = "ecadb492ca7f9d9a195c4b2c46a19525995dfe85832dfa4f8aa1a2f8bb28b443"
+"data.traits" = "3ff3b28e834c8ffb2d1540cb456823486714196377c87dbef6937664f54971b9"
+"data.diagnostics" = "887053d4b043a6e436f73ab731f7ef8c0e1740a9c1c2073385b5376dc8ff4e7d"
+"data.ptracers" = "15c60a674b1e06230f1dbe0727b7305280a685c2fe352840a523604ae05291d2"

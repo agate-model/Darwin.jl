@@ -62,6 +62,9 @@ include(joinpath(@__DIR__, "..", "validation", "darone", "fixtures.jl"))
     @test all(column -> length(column) == 50, values(classes))
     @test sum(classes["ISPHOTO"] .* classes["ISPRED"]) == 8
 
+    names = ref["groups"]["GRP_NAMES"][classes["GROUP"]]
+    ids = Symbol.(names, "_", classes["IGROUP"])
+    photo = classes["ISPHOTO"] .== 1
     model = Darwin.construct()
     @testset "Agate plankton" begin
         named = Darwin.construct(:Follett2022)
@@ -69,13 +72,10 @@ include(joinpath(@__DIR__, "..", "validation", "darone", "fixtures.jl"))
         @test named.parameters == model.parameters
         @test_throws ArgumentError Darwin.construct(:Unknown)
 
-        names = ref["groups"]["GRP_NAMES"][classes["GROUP"]]
-        ids = Symbol.(names, "_", classes["IGROUP"])
         @test collect(Iterators.flatten(values(pfts(model)))) == ids
         volumes = (π / 6) .* plankton_diameters(model) .^ 3
         @test all(isapprox.(volumes, classes["BIOVOL"]; rtol=1e-12))
 
-        photo = classes["ISPHOTO"] .== 1
         expected_tracers = vcat(
             ids[.!photo],
             Symbol.(ids[photo], "_carbon"),
@@ -143,26 +143,28 @@ include(joinpath(@__DIR__, "..", "validation", "darone", "fixtures.jl"))
 
     @testset "Active phototroph traits" begin
         parameters = model.parameters
-        for (name, field) in (
-            (:maximum_photosynthetic_rate, "PCMAX"),
-            (:ammonium_half_saturation, "KSATNH4"),
-            (:nitrate_half_saturation, "KSATNO3"),
-            (:phosphate_half_saturation, "KSATPO4"),
-            (:iron_half_saturation, "KSATFET"),
+        # PicoEuk uses the original unprefixed parameter names.
+        for (prefix, bins) in (
+            ("pro_syn_", 1:2),
+            ("", 3:4),
+            ("cocco_", 5:9),
+            ("diatom_", 15:23),
+            ("dino_", 24:31),
         )
-            @test parameters[name] ≈ classes[field][3:4] rtol = 1e-12
+            for (name, field) in (
+                (:maximum_photosynthetic_rate, "PCMAX"),
+                (:ammonium_half_saturation, "KSATNH4"),
+                (:nitrate_half_saturation, "KSATNO3"),
+                (:phosphate_half_saturation, "KSATPO4"),
+                (:iron_half_saturation, "KSATFET"),
+            )
+                @test parameters[Symbol(prefix, name)] ≈ classes[field][bins] rtol = 1e-12
+            end
+            @test parameters[Symbol(prefix, :q10)] ≈
+                exp.(10 .* classes["PHYTOTEMPAE"][bins])
         end
-
-        for (name, field) in (
-            (:cocco_maximum_photosynthetic_rate, "PCMAX"),
-            (:cocco_ammonium_half_saturation, "KSATNH4"),
-            (:cocco_nitrate_half_saturation, "KSATNO3"),
-            (:cocco_phosphate_half_saturation, "KSATPO4"),
-            (:cocco_iron_half_saturation, "KSATFET"),
-        )
-            @test parameters[name] ≈ classes[field][5:9] rtol = 1e-12
-        end
-        @test all(==(parameters.ammonium_inhibition), classes["AMMINHIB"][[3:9; 15:23]])
+        @test all(==(parameters.ammonium_inhibition), classes["AMMINHIB"][[1:9; 15:31]])
+        @test parameters.silicate_half_saturation ≈ classes["KSATSIO2"][15:23] rtol = 1e-12
 
         for (name, field) in (
             (:diazotroph_maximum_photosynthetic_rate, "PCMAX"),
@@ -171,32 +173,16 @@ include(joinpath(@__DIR__, "..", "validation", "darone", "fixtures.jl"))
         )
             @test parameters[name] ≈ classes[field][10:14] rtol = 1e-12
         end
-
-        for (name, field) in (
-            (:diatom_maximum_photosynthetic_rate, "PCMAX"),
-            (:diatom_ammonium_half_saturation, "KSATNH4"),
-            (:diatom_nitrate_half_saturation, "KSATNO3"),
-            (:diatom_phosphate_half_saturation, "KSATPO4"),
-            (:diatom_iron_half_saturation, "KSATFET"),
-            (:silicate_half_saturation, "KSATSIO2"),
-        )
-            @test parameters[name] ≈ classes[field][15:23] rtol = 1e-12
-        end
-        @test parameters.q10 ≈ exp.(10 .* classes["PHYTOTEMPAE"][3:4])
-        @test parameters.cocco_q10 ≈ exp.(10 .* classes["PHYTOTEMPAE"][5:9])
         @test parameters.diazotroph_q10 ≈ exp.(10 .* classes["PHYTOTEMPAE"][10:14])
-        @test parameters.diatom_q10 ≈ exp.(10 .* classes["PHYTOTEMPAE"][15:23])
 
         # Diatoms share the scalar-light slope and minimum Chl:C but have a higher ceiling.
-        active = 3:23
         slope = only(unique(picoeuk["ALPHA_MEAN"]))
         minimum_ratio = only(unique(picoeuk["CHL2CMIN"]))
-        @test parameters.chlorophyll_specific_slope ≈ fill(slope, length(active)) rtol =
-            1e-12
-        @test parameters.minimum_chlorophyll_ratio == fill(minimum_ratio, length(active))
-        @test parameters.maximum_chlorophyll_ratio ≈ classes["CHL2CMAX"][3:14]
+        @test parameters.chlorophyll_specific_slope ≈ fill(slope, count(photo)) rtol = 1e-12
+        @test parameters.minimum_chlorophyll_ratio == fill(minimum_ratio, count(photo))
+        @test parameters.maximum_chlorophyll_ratio ≈ classes["CHL2CMAX"][[1:14; 24:31]]
         @test parameters.diatom_maximum_chlorophyll_ratio ≈ classes["CHL2CMAX"][15:23]
-        @test parameters.acclimation_rate ≈ classes["ACCLIMTIMESCL"][active]
+        @test parameters.acclimation_rate ≈ classes["ACCLIMTIMESCL"][photo]
     end
 
     @testset "PicoEuk phototrophy" begin
@@ -421,5 +407,36 @@ include(joinpath(@__DIR__, "..", "validation", "darone", "fixtures.jl"))
                 @test -tendency[indices[Symbol(pool)]] ≈ uptake rtol = 1e-12
             end
         end
+    end
+
+    @testset "All 31 phototrophs without grazing or calcification" begin
+        box = load_fixture(joinpath(@__DIR__, "fixtures", "darone-phototrophs-v1"))
+        drivers = (temperature=box["temperature_C"], PAR=box["reaction_par_uEin_m2_s"])
+        step = box["step_seconds"]
+        indices = tracer_indices(model)
+        carbon = [indices[Symbol(name, :_carbon)] for name in ids[photo]]
+        pigment = [indices[Symbol(name, :_chlorophyll)] for name in ids[photo]]
+        start = zeros(length(indices))
+        start[carbon] .= box["initial_carbon"]
+        start[pigment] .= box["initial_chlorophyll"]
+        for (pool, concentration) in box["supply"]
+            start[indices[Symbol(pool)]] = concentration
+        end
+
+        run = ode_problem(model, start, step; auxiliary=drivers)
+        tendency = similar(start)
+        run.f(tendency, run.u0, run.p, 0.0)
+        for i in eachindex(carbon)
+            @test tendency[carbon[i]] ≈ box["production"][i] rtol = 1e-12
+            change = step * tendency[pigment[i]]
+            expected = box["chlorophyll"][i] - start[pigment[i]]
+            @test change ≈ expected atol = 8eps(start[pigment[i]]) rtol = 1e-12
+        end
+        for (pool, uptake) in box["uptake"]
+            @test -tendency[indices[Symbol(pool)]] ≈ uptake rtol = 1e-12
+        end
+        biomass_nitrogen = sum(tendency[carbon] .* classes["R_NC"][photo])
+        din = tendency[indices.NH4] + tendency[indices.NO2] + tendency[indices.NO3]
+        @test biomass_nitrogen + din ≈ box["Nfix"] rtol = 1e-12
     end
 end
