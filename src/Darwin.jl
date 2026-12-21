@@ -38,8 +38,9 @@ end
 Construct the Darwin model through Agate. The default `:Follett2022` variant targets
 the explicit-bacteria experiment of [Follett et al. (2022)](https://doi.org/10.1073/pnas.2110993118).
 The current implementation includes particulate silica dissolution at its 20 °C rate
-and growth with prognostic chlorophyll for PicoEuk, Diazo, Tricho and Diatom.
-PicoEuk and Diatom use ammonium, nitrite and nitrate. Diatom also requires silicate.
+and growth with prognostic chlorophyll for PicoEuk, Cocco, Diazo, Tricho and Diatom.
+PicoEuk, Cocco and Diatom use ammonium, nitrite and nitrate. Diatom also requires silicate.
+Cocco produces organic carbon only. Calcification is disabled.
 Diazo and Tricho meet all their nitrogen demand by fixation. Other plankton remain inactive.
 Supply `temperature` (°C) and local `PAR` (µmol photons m⁻² s⁻¹) as Agate
 auxiliary fields.
@@ -167,6 +168,16 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
             iron=monod(:FeT, :iron_half_saturation),
         ),
     )
+    cocco_nutrients = NutrientLimitation(
+        Liebig();
+        responses=(
+            nitrogen=nitrogen(
+                :cocco_ammonium_half_saturation, :cocco_nitrate_half_saturation
+            ),
+            phosphorus=monod(:PO4, :cocco_phosphate_half_saturation),
+            iron=monod(:FeT, :cocco_iron_half_saturation),
+        ),
+    )
     diazotroph_nutrients = NutrientLimitation(
         Liebig();
         responses=(
@@ -206,6 +217,16 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
             additional_resources=(nitrogen=(:NH4, :NO2, :NO3), phosphorus=:PO4, iron=:FeT),
             factors=(nutrients=picoeuk_nutrients, temperature=temperature(:q10)),
             bindings=(; maximum_rate=:maximum_photosynthetic_rate, pigment_bindings...),
+        ),
+        cocco_growth=Growth(
+            photoacclimation;
+            plankton=:Cocco,
+            reference_resource=:DIC,
+            additional_resources=(nitrogen=(:NH4, :NO2, :NO3), phosphorus=:PO4, iron=:FeT),
+            factors=(nutrients=cocco_nutrients, temperature=temperature(:cocco_q10)),
+            bindings=(;
+                maximum_rate=:cocco_maximum_photosynthetic_rate, pigment_bindings...
+            ),
         ),
         diazotroph_growth=Growth(
             photoacclimation;
@@ -276,6 +297,9 @@ function Agate.Parameters.parameter_definitions(::Follett2022)
     picoeuk = growth_traits(;
         daily_capacity=1.2066, capacity_exponent=0.28, iron_ratio=iron_to_carbon
     )
+    cocco = growth_traits(;
+        daily_capacity=1.9454, capacity_exponent=-0.10, iron_ratio=iron_to_carbon
+    )
     diazotroph = growth_traits(;
         daily_capacity=0.8083, capacity_exponent=-0.10, iron_ratio=diazotroph_iron_to_carbon
     )
@@ -302,6 +326,15 @@ function Agate.Parameters.parameter_definitions(::Follett2022)
         ),
         phosphate_half_saturation=picoeuk.phosphate_half_saturation,
         iron_half_saturation=picoeuk.iron_half_saturation,
+        cocco_maximum_photosynthetic_rate=cocco.maximum_rate,
+        cocco_ammonium_half_saturation=volume_law(
+            0.5 * cocco.nitrate_prefactor, cocco.nutrient_exponent
+        ),
+        cocco_nitrate_half_saturation=volume_law(
+            cocco.nitrate_prefactor, cocco.nutrient_exponent
+        ),
+        cocco_phosphate_half_saturation=cocco.phosphate_half_saturation,
+        cocco_iron_half_saturation=cocco.iron_half_saturation,
         diazotroph_maximum_photosynthetic_rate=diazotroph.maximum_rate,
         diazotroph_phosphate_half_saturation=diazotroph.phosphate_half_saturation,
         diazotroph_iron_half_saturation=diazotroph.iron_half_saturation,
@@ -327,6 +360,7 @@ function Agate.Parameters.parameter_definitions(::Follett2022)
         acclimation_rate=Parameter(1 / (2 * 86400)),
         minimum_par=Parameter(0.1),
         q10=Parameter(exp(10 * 0.0637)),
+        cocco_q10=Parameter(exp(10 * 0.0351)),
         diazotroph_q10=Parameter(exp(10 * 0.0756)),
         diatom_q10=Parameter(exp(10 * 0.0445)),
         reference_temperature=Parameter(20.0),
