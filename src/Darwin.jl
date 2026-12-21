@@ -39,9 +39,9 @@ end
 
 Construct the Darwin model through Agate. The default `:FixedStoichiometry` variant
 includes particulate silica dissolution at its 20 °C rate and growth with
-prognostic chlorophyll for PicoEuk, Diazo and Tricho. PicoEuk use ammonium,
-nitrite and nitrate. Diazo and Tricho meet all their nitrogen demand by
-fixation. Other plankton remain inactive.
+prognostic chlorophyll for PicoEuk, Diazo, Tricho and Diatom. PicoEuk and Diatom
+use ammonium, nitrite and nitrate. Diatom also requires silicate. Diazo and
+Tricho meet all their nitrogen demand by fixation. Other plankton remain inactive.
 Supply `temperature` (°C) and local `PAR` (µmol photons m⁻² s⁻¹) as Agate
 auxiliary fields.
 Keywords are forwarded to `Agate.Construction.construct`.
@@ -141,21 +141,20 @@ function Agate.ModelFamilies.component_definitions(::FixedStoichiometry)
 end
 
 function Agate.ModelFamilies.process_definitions(::FixedStoichiometry)
+    monod(resource, half_saturation) =
+        NutrientResponse(Monod(); resource, bindings=(; half_saturation))
+
     # DarOne combNO = 1 shares one saturation denominator between nitrite and nitrate.
-    nitrogen = NutrientLimitation(
+    nitrogen(ammonium_half_saturation, nitrate_half_saturation) = NutrientLimitation(
         CappedSum();
         responses=(
-            ammonium=NutrientResponse(
-                Monod();
-                resource=:NH4,
-                bindings=(half_saturation=:ammonium_half_saturation,),
-            ),
+            ammonium=monod(:NH4, ammonium_half_saturation),
             oxidised=NutrientResponse(
                 Wroblewski1977();
                 resources=(:NO2, :NO3),
                 inhibitor=:NH4,
                 bindings=(
-                    half_saturation=:nitrate_half_saturation,
+                    half_saturation=nitrate_half_saturation,
                     inhibition=:ammonium_inhibition,
                 ),
             ),
@@ -163,31 +162,28 @@ function Agate.ModelFamilies.process_definitions(::FixedStoichiometry)
     )
     picoeuk_nutrients = NutrientLimitation(
         Liebig();
-        responses=(;
-            nitrogen,
-            phosphorus=NutrientResponse(
-                Monod();
-                resource=:PO4,
-                bindings=(half_saturation=:phosphate_half_saturation,),
-            ),
-            iron=NutrientResponse(
-                Monod(); resource=:FeT, bindings=(half_saturation=:iron_half_saturation,)
-            ),
+        responses=(
+            nitrogen=nitrogen(:ammonium_half_saturation, :nitrate_half_saturation),
+            phosphorus=monod(:PO4, :phosphate_half_saturation),
+            iron=monod(:FeT, :iron_half_saturation),
         ),
     )
     diazotroph_nutrients = NutrientLimitation(
         Liebig();
         responses=(
-            phosphorus=NutrientResponse(
-                Monod();
-                resource=:PO4,
-                bindings=(half_saturation=:diazotroph_phosphate_half_saturation,),
+            phosphorus=monod(:PO4, :diazotroph_phosphate_half_saturation),
+            iron=monod(:FeT, :diazotroph_iron_half_saturation),
+        ),
+    )
+    diatom_nutrients = NutrientLimitation(
+        Liebig();
+        responses=(
+            nitrogen=nitrogen(
+                :diatom_ammonium_half_saturation, :diatom_nitrate_half_saturation
             ),
-            iron=NutrientResponse(
-                Monod();
-                resource=:FeT,
-                bindings=(half_saturation=:diazotroph_iron_half_saturation,),
-            ),
+            phosphorus=monod(:PO4, :diatom_phosphate_half_saturation),
+            iron=monod(:FeT, :diatom_iron_half_saturation),
+            silicon=monod(:SiO2, :silicate_half_saturation),
         ),
     )
 
@@ -224,6 +220,20 @@ function Agate.ModelFamilies.process_definitions(::FixedStoichiometry)
                 maximum_rate=:diazotroph_maximum_photosynthetic_rate, pigment_bindings...
             ),
         ),
+        diatom_growth=Growth(
+            photoacclimation;
+            plankton=:Diatom,
+            reference_resource=:DIC,
+            additional_resources=(
+                nitrogen=(:NH4, :NO2, :NO3), phosphorus=:PO4, iron=:FeT, silicon=:SiO2
+            ),
+            factors=(nutrients=diatom_nutrients, temperature=temperature(:diatom_q10)),
+            bindings=(;
+                maximum_rate=:diatom_maximum_photosynthetic_rate,
+                pigment_bindings...,
+                maximum_chlorophyll_ratio=:diatom_maximum_chlorophyll_ratio,
+            ),
+        ),
         silica_dissolution=Remineralization(
             LinearRemineralization();
             sources=:POSi,
@@ -243,6 +253,7 @@ function Agate.Parameters.parameter_definitions(::FixedStoichiometry)
     phosphorus_to_carbon = 1 / 120
     iron_to_carbon = 0.001 / 120
     diazotroph_iron_to_carbon = 0.004 / 120
+    silicon_to_carbon = 0.4
 
     # Effective half-saturations use the original capacity in day⁻¹.
     # Combine the volume powers of uptake half-saturation, minimum quota and
@@ -269,6 +280,9 @@ function Agate.Parameters.parameter_definitions(::FixedStoichiometry)
     diazotroph = growth_traits(;
         daily_capacity=0.8083, capacity_exponent=-0.10, iron_ratio=diazotroph_iron_to_carbon
     )
+    diatom = growth_traits(;
+        daily_capacity=2.5383, capacity_exponent=-0.10, iron_ratio=iron_to_carbon
+    )
 
     maximum_quantum_yield = 4e-5 # mmol C per µmol photons
     chlorophyll_specific_absorption = 0.02 # m² per mg Chl, Darwin3 without RADTRANS
@@ -278,7 +292,7 @@ function Agate.Parameters.parameter_definitions(::FixedStoichiometry)
         phosphorus_to_carbon=Parameter(phosphorus_to_carbon),
         iron_to_carbon=Parameter(iron_to_carbon),
         diazotroph_iron_to_carbon=Parameter(diazotroph_iron_to_carbon),
-        silicon_to_carbon=Parameter(0.4),
+        silicon_to_carbon=Parameter(silicon_to_carbon),
         maximum_photosynthetic_rate=picoeuk.maximum_rate,
         ammonium_half_saturation=volume_law(
             0.5 * picoeuk.nitrate_prefactor, picoeuk.nutrient_exponent
@@ -292,15 +306,30 @@ function Agate.Parameters.parameter_definitions(::FixedStoichiometry)
         diazotroph_maximum_photosynthetic_rate=diazotroph.maximum_rate,
         diazotroph_phosphate_half_saturation=diazotroph.phosphate_half_saturation,
         diazotroph_iron_half_saturation=diazotroph.iron_half_saturation,
+        diatom_maximum_photosynthetic_rate=diatom.maximum_rate,
+        diatom_ammonium_half_saturation=volume_law(
+            0.5 * diatom.nitrate_prefactor, diatom.nutrient_exponent
+        ),
+        diatom_nitrate_half_saturation=volume_law(
+            diatom.nitrate_prefactor, diatom.nutrient_exponent
+        ),
+        diatom_phosphate_half_saturation=diatom.phosphate_half_saturation,
+        diatom_iron_half_saturation=diatom.iron_half_saturation,
+        silicate_half_saturation=volume_law(
+            diatom.nitrate_prefactor * silicon_to_carbon / nitrogen_to_carbon,
+            diatom.nutrient_exponent,
+        ),
         chlorophyll_specific_slope=Parameter(
             maximum_quantum_yield * chlorophyll_specific_absorption
         ),
         maximum_chlorophyll_ratio=Parameter(0.2),
+        diatom_maximum_chlorophyll_ratio=Parameter(0.3),
         minimum_chlorophyll_ratio=Parameter(0.0),
         acclimation_rate=Parameter(1 / (2 * 86400)),
         minimum_par=Parameter(0.1),
         q10=Parameter(exp(10 * 0.0637)),
         diazotroph_q10=Parameter(exp(10 * 0.0756)),
+        diatom_q10=Parameter(exp(10 * 0.0445)),
         reference_temperature=Parameter(20.0),
         silica_dissolution_rate=Parameter(1.5432e-7), # DarOne kPOSi in s⁻¹ at 20 °C
     )

@@ -152,7 +152,7 @@ include(joinpath(@__DIR__, "..", "validation", "darone", "fixtures.jl"))
         )
             @test parameters[name] ≈ classes[field][3:4] rtol = 1e-12
         end
-        @test all(==(parameters.ammonium_inhibition), classes["AMMINHIB"][3:4])
+        @test all(==(parameters.ammonium_inhibition), classes["AMMINHIB"][[3:4; 15:23]])
 
         for (name, field) in (
             (:diazotroph_maximum_photosynthetic_rate, "PCMAX"),
@@ -161,17 +161,30 @@ include(joinpath(@__DIR__, "..", "validation", "darone", "fixtures.jl"))
         )
             @test parameters[name] ≈ classes[field][10:14] rtol = 1e-12
         end
+
+        for (name, field) in (
+            (:diatom_maximum_photosynthetic_rate, "PCMAX"),
+            (:diatom_ammonium_half_saturation, "KSATNH4"),
+            (:diatom_nitrate_half_saturation, "KSATNO3"),
+            (:diatom_phosphate_half_saturation, "KSATPO4"),
+            (:diatom_iron_half_saturation, "KSATFET"),
+            (:silicate_half_saturation, "KSATSIO2"),
+        )
+            @test parameters[name] ≈ classes[field][15:23] rtol = 1e-12
+        end
         @test parameters.q10 ≈ exp.(10 .* classes["PHYTOTEMPAE"][3:4])
         @test parameters.diazotroph_q10 ≈ exp.(10 .* classes["PHYTOTEMPAE"][10:14])
+        @test parameters.diatom_q10 ≈ exp.(10 .* classes["PHYTOTEMPAE"][15:23])
 
-        # All seven active classes share the scalar-light slope and minimum Chl:C.
-        active = [3:4; 10:14]
+        # Diatoms share the scalar-light slope and minimum Chl:C but have a higher ceiling.
+        active = [3:4; 10:23]
         slope = only(unique(picoeuk["ALPHA_MEAN"]))
         minimum_ratio = only(unique(picoeuk["CHL2CMIN"]))
         @test parameters.chlorophyll_specific_slope ≈ fill(slope, length(active)) rtol =
             1e-12
         @test parameters.minimum_chlorophyll_ratio == fill(minimum_ratio, length(active))
-        @test parameters.maximum_chlorophyll_ratio ≈ classes["CHL2CMAX"][active]
+        @test parameters.maximum_chlorophyll_ratio ≈ classes["CHL2CMAX"][[3:4; 10:14]]
+        @test parameters.diatom_maximum_chlorophyll_ratio ≈ classes["CHL2CMAX"][15:23]
         @test parameters.acclimation_rate ≈ classes["ACCLIMTIMESCL"][active]
     end
 
@@ -367,25 +380,36 @@ include(joinpath(@__DIR__, "..", "validation", "darone", "fixtures.jl"))
         drivers = (temperature=boxes["temperature_C"], PAR=boxes["reaction_par_uEin_m2_s"])
         step = boxes["step_seconds"]
         indices = tracer_indices(model)
-        start = zeros(length(indices))
-        start[indices.DIC] = boxes["initial"]["DIC"]
-        start[indices.Diazo_1_carbon] = boxes["initial"]["carbon"]
-        tendency = similar(start)
-
-        # Of c05, c10 and c15, only c10 currently grows in Darwin.jl.
-        @testset "$name" for name in ("diazo", "diazo_low_phosphate", "diazo_low_iron")
+        members = Dict("c10" => :Diazo_1, "c15" => :Diatom_1)
+        cases = (
+            "diazo",
+            "diazo_low_phosphate",
+            "diazo_low_iron",
+            "diatom",
+            "diatom_low_silicate",
+        )
+        @testset "$name" for name in cases
             case = boxes["cases"][name]
-            start[indices.Diazo_1_chlorophyll] = case["initial_chlorophyll"]
+            member = members[case["class"]]
+            carbon = indices[Symbol(member, :_carbon)]
+            pigment = indices[Symbol(member, :_chlorophyll)]
+            start = zeros(length(indices))
+            start[indices.DIC] = boxes["initial"]["DIC"]
+            start[carbon] = boxes["initial"]["carbon"]
+            start[pigment] = case["initial_chlorophyll"]
+            tendency = similar(start)
             for (pool, concentration) in case["supply"]
                 start[indices[Symbol(pool)]] = concentration
             end
             run = ode_problem(model, start, step; auxiliary=drivers)
             run.f(tendency, run.u0, run.p, 0.0)
-            production = tendency[indices.Diazo_1_carbon]
+            production = tendency[carbon]
             @test production ≈ case["production"] rtol = 1e-12
-            @test production * model.parameters.nitrogen_to_carbon[10] ≈ case["Nfix"] rtol =
-                1e-12
-            change = step * tendency[indices.Diazo_1_chlorophyll]
+            if member == :Diazo_1
+                fixed_nitrogen = production * model.parameters.nitrogen_to_carbon[10]
+                @test fixed_nitrogen ≈ case["Nfix"] rtol = 1e-12
+            end
+            change = step * tendency[pigment]
             @test change ≈ case["chlorophyll"] - case["initial_chlorophyll"] rtol = 1e-12
             @test -tendency[indices.DIC] ≈ case["production"] rtol = 1e-12
             for (pool, uptake) in case["uptake"]
