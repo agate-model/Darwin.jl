@@ -22,7 +22,7 @@ pkgversion(Darwin)
 
 # ## Changing the sizes of Prochlorococcus
 #
-# `Darwin.construct()` selects `:FixedStoichiometry` by default.
+# `Darwin.construct()` selects `:Follett2022` by default.
 # The Prochlorococcus group (`Pro`) starts with one size class.
 
 using Agate.Introspection: pfts
@@ -36,7 +36,7 @@ pfts(model).Pro
 # plankton functional type.
 
 pro_sizes = (n=3, min_esd=0.5, max_esd=0.8, spacing=:log)
-custom = Darwin.construct(:FixedStoichiometry; plankton_pfts=(Pro=(Pro=pro_sizes,),))
+custom = Darwin.construct(:Follett2022; plankton_pfts=(Pro=(Pro=pro_sizes,),))
 pfts(custom).Pro
 
 # To specify the diameters directly, use a vector such as

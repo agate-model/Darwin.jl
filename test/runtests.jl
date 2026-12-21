@@ -64,7 +64,7 @@ include(joinpath(@__DIR__, "..", "validation", "darone", "fixtures.jl"))
 
     model = Darwin.construct()
     @testset "Agate plankton" begin
-        named = Darwin.construct(:FixedStoichiometry)
+        named = Darwin.construct(:Follett2022)
         @test pfts(named) == pfts(model)
         @test named.parameters == model.parameters
         @test_throws ArgumentError Darwin.construct(:Unknown)
@@ -85,7 +85,7 @@ include(joinpath(@__DIR__, "..", "validation", "darone", "fixtures.jl"))
 
         # Check each ratio on the classes that actually bind it. A missing
         # element (e.g. silicon outside diatoms) must be zero in DarOne.
-        groups = component_definitions(Darwin.FixedStoichiometry())
+        groups = component_definitions(Darwin.Follett2022())
         ratios = [composition(groups[Symbol(name)]) for name in names]
         for (element, field) in (
             (:nitrogen, "R_NC"),

@@ -24,33 +24,32 @@ using Agate.Processes:
     Temperature,
     Wroblewski1977
 
-struct FixedStoichiometry <: AbstractModelFamily end
+struct Follett2022 <: AbstractModelFamily end
 
-Agate.Construction.family_id(::FixedStoichiometry) = :Darwin
+Agate.Construction.family_id(::Follett2022) = :Darwin
 
-function Agate.ModelFamilies.select_variant(
-    family::FixedStoichiometry, ::Val{:FixedStoichiometry}
-)
+function Agate.ModelFamilies.select_variant(family::Follett2022, ::Val{:Follett2022})
     return family
 end
 
 """
-    Darwin.construct(variant::Symbol=:FixedStoichiometry; kwargs...)
+    Darwin.construct(variant::Symbol=:Follett2022; kwargs...)
 
-Construct the Darwin model through Agate. The default `:FixedStoichiometry` variant
-includes particulate silica dissolution at its 20 °C rate and growth with
-prognostic chlorophyll for PicoEuk, Diazo, Tricho and Diatom. PicoEuk and Diatom
-use ammonium, nitrite and nitrate. Diatom also requires silicate. Diazo and
-Tricho meet all their nitrogen demand by fixation. Other plankton remain inactive.
+Construct the Darwin model through Agate. The default `:Follett2022` variant targets
+the explicit-bacteria experiment of [Follett et al. (2022)](https://doi.org/10.1073/pnas.2110993118).
+The current implementation includes particulate silica dissolution at its 20 °C rate
+and growth with prognostic chlorophyll for PicoEuk, Diazo, Tricho and Diatom.
+PicoEuk and Diatom use ammonium, nitrite and nitrate. Diatom also requires silicate.
+Diazo and Tricho meet all their nitrogen demand by fixation. Other plankton remain inactive.
 Supply `temperature` (°C) and local `PAR` (µmol photons m⁻² s⁻¹) as Agate
 auxiliary fields.
 Keywords are forwarded to `Agate.Construction.construct`.
 """
-function construct(variant::Symbol=:FixedStoichiometry; kwargs...)
-    return Agate.Construction.construct(FixedStoichiometry(), variant; kwargs...)
+function construct(variant::Symbol=:Follett2022; kwargs...)
+    return Agate.Construction.construct(Follett2022(), variant; kwargs...)
 end
 
-function Agate.ModelFamilies.component_definitions(::FixedStoichiometry)
+function Agate.ModelFamilies.component_definitions(::Follett2022)
     carbon_and_chlorophyll_states = (;
         states=(carbon=:carbon, chlorophyll=nothing), reference_state=:carbon
     )
@@ -140,7 +139,7 @@ function Agate.ModelFamilies.component_definitions(::FixedStoichiometry)
     )
 end
 
-function Agate.ModelFamilies.process_definitions(::FixedStoichiometry)
+function Agate.ModelFamilies.process_definitions(::Follett2022)
     monod(resource, half_saturation) =
         NutrientResponse(Monod(); resource, bindings=(; half_saturation))
 
@@ -243,7 +242,7 @@ function Agate.ModelFamilies.process_definitions(::FixedStoichiometry)
     )
 end
 
-function Agate.Parameters.parameter_definitions(::FixedStoichiometry)
+function Agate.Parameters.parameter_definitions(::Follett2022)
     function volume_law(prefactor, exponent)
         law = AllometricParam(PowerLaw(); prefactor, exponent)
         return Parameter(DiameterIndexedVectorDefault(law; default=0))
