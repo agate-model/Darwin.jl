@@ -1,0 +1,26 @@
+reference_sha256 = "aff33be563a34feda0a03055eef3b2338f75ceeacef522190596c11f5d02f300"
+base_reference_sha256 = "72fb546a69143514403eb5832f25c9cf90fb8f92fb679bca336246155bc73c33"
+executable_sha256 = "c66acb624d1368f55fbbbba3aa7b2aa15dc1b9d5333bd0ac03374d2a782135a3"
+darwin_params_sha256 = "54fca86abdf58a595fffb2749698f429483c788b138c917f43ef9eec7555e186"
+darwin_traits_sha256 = "fe712e960e5714cbe1144b0f120ca59651b3ab247f85543e5b591181f93c8d0c"
+
+# Start from configure_picoeuk at Darwin.jl 3e620d8. Set NH4, NO2 and NO3
+# in that order. Append the four consumption diagnostics to stream 1.
+[experiment]
+DarOne = "0.2.1"
+build = "scalar-light"
+darwin_chlInitBalanced = false
+Knita = 0.0
+Knitb = 0.0
+"fields(78:81,1)" = ["C_NH4", "C_NO2", "C_NO3", "C_DIN"]
+
+[changed_input_sha256]
+"data.darwin" = "c275c77646567ed6e2b40145a1f905ad28891830e9aa4937f4b53f7f6068004d"
+"data.diagnostics" = "efdbe4c9f4418146ca7a11936eab4106c8004a4cab31104fc39aebcd0cf8e208"
+
+[changed_input_sha256."data.ptracers"]
+zero = "7d5689ad7419fb35d0036110866017af4b6928beb9901db578da103616b49aa5"
+nitrate = "33cb4eb0862d46b1311806d2d2f0358fd5868c67d746d73079166584f6741679"
+limited = "5bfe297cbc5c05022c0bf12f7153a004f946f05eee7aff5dde10c4c815765048"
+mixed = "7fcfb5594f2ed302d0786230f9fd0851bda2b5bac843865cdc54200210da385a"
+swapped = "757e788fd23a4da02c231c3111138e6b991482a85759dbff32d23b61b94595ad"

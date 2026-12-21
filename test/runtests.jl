@@ -62,20 +62,20 @@ include(joinpath(@__DIR__, "..", "validation", "darone", "fixtures.jl"))
     @test all(column -> length(column) == 50, values(classes))
     @test sum(classes["ISPHOTO"] .* classes["ISPRED"]) == 8
 
+    names = ref["groups"]["GRP_NAMES"][classes["GROUP"]]
+    ids = Symbol.(names, "_", classes["IGROUP"])
+    photo = classes["ISPHOTO"] .== 1
     model = Darwin.construct()
     @testset "Agate plankton" begin
-        named = Darwin.construct(:FixedStoichiometry)
+        named = Darwin.construct(:Follett2022)
         @test pfts(named) == pfts(model)
         @test named.parameters == model.parameters
         @test_throws ArgumentError Darwin.construct(:Unknown)
 
-        names = ref["groups"]["GRP_NAMES"][classes["GROUP"]]
-        ids = Symbol.(names, "_", classes["IGROUP"])
         @test collect(Iterators.flatten(values(pfts(model)))) == ids
         volumes = (π / 6) .* plankton_diameters(model) .^ 3
         @test all(isapprox.(volumes, classes["BIOVOL"]; rtol=1e-12))
 
-        photo = classes["ISPHOTO"] .== 1
         expected_tracers = vcat(
             ids[.!photo],
             Symbol.(ids[photo], "_carbon"),
@@ -85,7 +85,7 @@ include(joinpath(@__DIR__, "..", "validation", "darone", "fixtures.jl"))
 
         # Check each ratio on the classes that actually bind it. A missing
         # element (e.g. silicon outside diatoms) must be zero in DarOne.
-        groups = component_definitions(Darwin.FixedStoichiometry())
+        groups = component_definitions(Darwin.Follett2022())
         ratios = [composition(groups[Symbol(name)]) for name in names]
         for (element, field) in (
             (:nitrogen, "R_NC"),
@@ -141,21 +141,51 @@ include(joinpath(@__DIR__, "..", "validation", "darone", "fixtures.jl"))
         end
     end
 
-    @testset "PicoEuk phototrophy" begin
+    @testset "Active phototroph traits" begin
         parameters = model.parameters
-        for (name, field) in (
-            (:maximum_photosynthetic_rate, "PCMAX"),
-            (:nitrate_half_saturation, "KSATNO3"),
-            (:phosphate_half_saturation, "KSATPO4"),
-            (:iron_half_saturation, "KSATFET"),
+        # PicoEuk uses the original unprefixed parameter names.
+        for (prefix, bins) in (
+            ("pro_syn_", 1:2),
+            ("", 3:4),
+            ("cocco_", 5:9),
+            ("diatom_", 15:23),
+            ("dino_", 24:31),
         )
-            @test parameters[name] ≈ classes[field][3:4] rtol = 1e-12
+            for (name, field) in (
+                (:maximum_photosynthetic_rate, "PCMAX"),
+                (:ammonium_half_saturation, "KSATNH4"),
+                (:nitrate_half_saturation, "KSATNO3"),
+                (:phosphate_half_saturation, "KSATPO4"),
+                (:iron_half_saturation, "KSATFET"),
+            )
+                @test parameters[Symbol(prefix, name)] ≈ classes[field][bins] rtol = 1e-12
+            end
+            @test parameters[Symbol(prefix, :q10)] ≈
+                exp.(10 .* classes["PHYTOTEMPAE"][bins])
         end
+        @test all(==(parameters.ammonium_inhibition), classes["AMMINHIB"][[1:9; 15:31]])
+        @test parameters.silicate_half_saturation ≈ classes["KSATSIO2"][15:23] rtol = 1e-12
 
-        # These two traits depend on the light configuration used by DarOne.
-        @test parameters.chlorophyll_specific_slope ≈ picoeuk["ALPHA_MEAN"] rtol = 1e-12
-        @test parameters.minimum_chlorophyll_ratio == picoeuk["CHL2CMIN"]
+        for (name, field) in (
+            (:diazotroph_maximum_photosynthetic_rate, "PCMAX"),
+            (:diazotroph_phosphate_half_saturation, "KSATPO4"),
+            (:diazotroph_iron_half_saturation, "KSATFET"),
+        )
+            @test parameters[name] ≈ classes[field][10:14] rtol = 1e-12
+        end
+        @test parameters.diazotroph_q10 ≈ exp.(10 .* classes["PHYTOTEMPAE"][10:14])
 
+        # Diatoms share the scalar-light slope and minimum Chl:C but have a higher ceiling.
+        slope = only(unique(picoeuk["ALPHA_MEAN"]))
+        minimum_ratio = only(unique(picoeuk["CHL2CMIN"]))
+        @test parameters.chlorophyll_specific_slope ≈ fill(slope, count(photo)) rtol = 1e-12
+        @test parameters.minimum_chlorophyll_ratio == fill(minimum_ratio, count(photo))
+        @test parameters.maximum_chlorophyll_ratio ≈ classes["CHL2CMAX"][[1:14; 24:31]]
+        @test parameters.diatom_maximum_chlorophyll_ratio ≈ classes["CHL2CMAX"][15:23]
+        @test parameters.acclimation_rate ≈ classes["ACCLIMTIMESCL"][photo]
+    end
+
+    @testset "PicoEuk phototrophy" begin
         # Use the balanced pigments and the light entering the first reaction.
         auxiliary = (
             temperature=picoeuk["temperature_C"], PAR=picoeuk["reaction_par_uEin_m2_s"]
@@ -263,5 +293,150 @@ include(joinpath(@__DIR__, "..", "validation", "darone", "fixtures.jl"))
             saved = copy(continuous[midpoint + 1])
             @test trajectory(saved, midpoint) == continuous[(midpoint + 1):end]
         end
+
+        @testset "PicoEuk nitrogen controls" begin
+            din = load_fixture(joinpath(@__DIR__, "fixtures", "darone-picoeuk-din-v1"))
+            drivers = (temperature=din["temperature_C"], PAR=din["reaction_par_uEin_m2_s"])
+            start = zeros(length(indices))
+            for (name, value) in din["initial"]
+                start[indices[tracers[Symbol(name)]]] = value
+            end
+
+            @testset "$name" for name in keys(din["cases"])
+                case = din["cases"][name]
+                for (pool, concentration) in case["supply"]
+                    start[indices[Symbol(pool)]] = concentration
+                end
+                run = ode_problem(model, start, din["step_seconds"]; auxiliary=drivers)
+                run.f(tendency, run.u0, run.p, 0.0)
+                for (pool, uptake) in case["uptake"]
+                    @test -tendency[indices[Symbol(pool)]] ≈ uptake rtol = 1e-12
+                end
+                for (carbon, pigment) in ((:c03, :Chl03), (:c04, :Chl04))
+                    growth = tendency[indices[tracers[carbon]]]
+                    @test growth ≈ case["production"][string(carbon)] rtol = 1e-12
+                    i = indices[tracers[pigment]]
+                    change = din["step_seconds"] * tendency[i]
+                    expected = case["chlorophyll"][string(pigment)] - start[i]
+                    @test change ≈ expected atol = 8eps(start[i]) rtol = 1e-12
+                end
+            end
+        end
+    end
+
+    @testset "Diazo and Tricho nitrogen fixation" begin
+        fixation = load_fixture(joinpath(@__DIR__, "fixtures", "darone-fixation-v1"))
+        drivers = (
+            temperature=fixation["temperature_C"], PAR=fixation["reaction_par_uEin_m2_s"]
+        )
+        step = fixation["step_seconds"]
+        indices = tracer_indices(model)
+        groups = pfts(model)
+        fixers = (groups.Diazo..., groups.Tricho...)
+        carbon = [indices[Symbol(name, :_carbon)] for name in fixers]
+        pigment = [indices[Symbol(name, :_chlorophyll)] for name in fixers]
+
+        # DarOne has already applied its fresh-start scaling to both inventories.
+        initial = fixation["initial"]
+        start = zeros(length(indices))
+        start[carbon] .= initial["carbon"]
+        start[pigment] .= initial["chlorophyll"]
+        start[indices.DIC] = initial["DIC"]
+        start[indices.PO4] = initial["PO4"]
+        tendency = similar(start)
+
+        @testset "$name" for name in keys(fixation["cases"])
+            case = fixation["cases"][name]
+            for (pool, concentration) in case["supply"]
+                start[indices[Symbol(pool)]] = concentration
+            end
+            run = ode_problem(model, start, step; auxiliary=drivers)
+            run.f(tendency, run.u0, run.p, 0.0)
+            for (pool, uptake) in case["uptake"]
+                @test -tendency[indices[Symbol(pool)]] ≈ uptake rtol = 1e-12
+            end
+            @test -tendency[indices.DIC] ≈ sum(case["production"]) rtol = 1e-12
+            for i in eachindex(fixers)
+                @test tendency[carbon[i]] ≈ case["production"][i] rtol = 1e-12
+                change = step * tendency[pigment[i]]
+                expected = case["chlorophyll"][i] - start[pigment[i]]
+                @test change ≈ expected atol = 8eps(start[pigment[i]]) rtol = 1e-12
+            end
+
+            # The net gain in biomass N plus dissolved inorganic N is external fixation.
+            biomass_nitrogen = sum(
+                tendency[carbon] .* model.parameters.nitrogen_to_carbon[10:14]
+            )
+            din = tendency[indices.NH4] + tendency[indices.NO2] + tendency[indices.NO3]
+            @test biomass_nitrogen + din ≈ case["Nfix"] rtol = 1e-12
+        end
+    end
+
+    @testset "Equal-diameter DarOne controls" begin
+        boxes = load_fixture(joinpath(@__DIR__, "fixtures", "darone-equal-diameter-v1"))
+        drivers = (temperature=boxes["temperature_C"], PAR=boxes["reaction_par_uEin_m2_s"])
+        step = boxes["step_seconds"]
+        indices = tracer_indices(model)
+        members = Dict("c05" => :Cocco_1, "c10" => :Diazo_1, "c15" => :Diatom_1)
+        @testset "$name" for name in keys(boxes["cases"])
+            case = boxes["cases"][name]
+            member = members[case["class"]]
+            carbon = indices[Symbol(member, :_carbon)]
+            pigment = indices[Symbol(member, :_chlorophyll)]
+            start = zeros(length(indices))
+            start[indices.DIC] = boxes["initial"]["DIC"]
+            start[carbon] = boxes["initial"]["carbon"]
+            start[pigment] = case["initial_chlorophyll"]
+            tendency = similar(start)
+            for (pool, concentration) in case["supply"]
+                start[indices[Symbol(pool)]] = concentration
+            end
+            run = ode_problem(model, start, step; auxiliary=drivers)
+            run.f(tendency, run.u0, run.p, 0.0)
+            production = tendency[carbon]
+            @test production ≈ case["production"] rtol = 1e-12
+            if member == :Diazo_1
+                fixed_nitrogen = production * model.parameters.nitrogen_to_carbon[10]
+                @test fixed_nitrogen ≈ case["Nfix"] rtol = 1e-12
+            end
+            change = step * tendency[pigment]
+            @test change ≈ case["chlorophyll"] - case["initial_chlorophyll"] rtol = 1e-12
+            # Exclude the separate calcification flux in the Cocco reference.
+            @test -tendency[indices.DIC] ≈ case["production"] rtol = 1e-12
+            for (pool, uptake) in case["uptake"]
+                @test -tendency[indices[Symbol(pool)]] ≈ uptake rtol = 1e-12
+            end
+        end
+    end
+
+    @testset "All 31 phototrophs without grazing or calcification" begin
+        box = load_fixture(joinpath(@__DIR__, "fixtures", "darone-phototrophs-v1"))
+        drivers = (temperature=box["temperature_C"], PAR=box["reaction_par_uEin_m2_s"])
+        step = box["step_seconds"]
+        indices = tracer_indices(model)
+        carbon = [indices[Symbol(name, :_carbon)] for name in ids[photo]]
+        pigment = [indices[Symbol(name, :_chlorophyll)] for name in ids[photo]]
+        start = zeros(length(indices))
+        start[carbon] .= box["initial_carbon"]
+        start[pigment] .= box["initial_chlorophyll"]
+        for (pool, concentration) in box["supply"]
+            start[indices[Symbol(pool)]] = concentration
+        end
+
+        run = ode_problem(model, start, step; auxiliary=drivers)
+        tendency = similar(start)
+        run.f(tendency, run.u0, run.p, 0.0)
+        for i in eachindex(carbon)
+            @test tendency[carbon[i]] ≈ box["production"][i] rtol = 1e-12
+            change = step * tendency[pigment[i]]
+            expected = box["chlorophyll"][i] - start[pigment[i]]
+            @test change ≈ expected atol = 8eps(start[pigment[i]]) rtol = 1e-12
+        end
+        for (pool, uptake) in box["uptake"]
+            @test -tendency[indices[Symbol(pool)]] ≈ uptake rtol = 1e-12
+        end
+        biomass_nitrogen = sum(tendency[carbon] .* classes["R_NC"][photo])
+        din = tendency[indices.NH4] + tendency[indices.NO2] + tendency[indices.NO3]
+        @test biomass_nitrogen + din ≈ box["Nfix"] rtol = 1e-12
     end
 end

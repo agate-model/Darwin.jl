@@ -1,0 +1,31 @@
+reference_sha256 = "d963053d0e8dbea3c030e08b7c2ecb23a2c0c90b15e4a9ee2c052da6e1872329"
+base_reference_sha256 = "72fb546a69143514403eb5832f25c9cf90fb8f92fb679bca336246155bc73c33"
+executable_sha256 = "c66acb624d1368f55fbbbba3aa7b2aa15dc1b9d5333bd0ac03374d2a782135a3"
+darwin_params_sha256 = "54fca86abdf58a595fffb2749698f429483c788b138c917f43ef9eec7555e186"
+darwin_traits_sha256 = "29a7bcccd5ace38af979df1802187ed53829c5a0e6ab7459f86af85c250944c0"
+
+# Start from configure_picoeuk at Darwin.jl 3e620d8. Disable c03, c04 and
+# their pigments. Supply c10–14 and Chl10–14 before diaz_ini_fac is applied.
+[experiment]
+DarOne = "0.2.1"
+build = "scalar-light"
+darwin_chlInitBalanced = false
+Knita = 0.0
+Knitb = 0.0
+"c10:14" = 1.0
+"Chl10:14" = 0.1
+diaz_ini_fac = 0.1
+"MORT(10:14)" = 0.0
+"MORT2(10:14)" = 0.0
+"BIOSINK(10:14)" = 0.0
+"fields(78:83,1)" = ["C_NH4", "C_NO2", "C_NO3", "C_DIN", "C_Fe", "C_PO4"]
+
+[changed_input_sha256]
+"data.darwin" = "c275c77646567ed6e2b40145a1f905ad28891830e9aa4937f4b53f7f6068004d"
+"data.traits" = "478d77aab53e2a3f9895bfa44f01e64414b5a2ff3dfba621f4549cb298007007"
+"data.diagnostics" = "f97d6fdc5c77b07597c6012e29031b50a49fbde2783c53de2c08e2b988f7b823"
+
+[changed_input_sha256."data.ptracers"]
+zero = "c396c3bbfff12836145b87e816f04bbb789645e5c54454aefd910eb413e092b5"
+rich = "49791905e48a3524a1f1c86856e986f8e4dd7c41db42d1cdbd1639814715abde"
+iron = "50783243ef768588cb2ec03251725d1ae213cb1c7a3ceb9453617aac43923427"

@@ -1,0 +1,101 @@
+temperature_C = 20.0
+step_seconds = 10800.0
+reaction_par_uEin_m2_s = 98.00026531747605
+
+# One class per box. Carbon and nutrient concentrations are in mmol element m⁻³.
+# Alkalinity is in mmol eq m⁻³. Chlorophyll is in mg Chl m⁻³.
+[initial]
+carbon = 0.1
+DIC = 2000.0
+O2 = 200.0
+ALK = 2300.0
+PIC = 0.0
+
+# Supply and initial_chlorophyll are the realised inputs to the first reaction.
+# Production, uptake, Nfix and calcification are positive rates per second.
+# Oxygen and alkalinity are signed tendencies per second. Chlorophyll is the
+# concentration after one step. The free PIC pool stays empty in every box.
+
+[cases.cocco]
+class = "c05"
+initial_chlorophyll = 0.01
+supply = { NH4 = 0.05, NO2 = 0.2, NO3 = 0.8, PO4 = 0.1, SiO2 = 10.0, FeT = 0.001 }
+uptake = { NH4 = 3.45524480252734e-08, NO2 = 9.691184194560966e-09, NO3 = 3.8764736778243865e-08, PO4 = 5.188023062379889e-09, SiO2 = 0.0, FeT = 5.18802306237989e-12 }
+production = 6.225627674855867e-07
+chlorophyll = 0.011009778182540366
+Nfix = 0.0
+calcification = 4.980502139884694e-07
+oxygen = 8.819639206045812e-07
+alkalinity = -9.57335691198695e-07
+
+[cases.diazo]
+class = "c10"
+initial_chlorophyll = 0.010000000000000002
+supply = { NH4 = 0.05, NO2 = 0.2, NO3 = 0.8, PO4 = 0.1, SiO2 = 10.0, FeT = 0.001 }
+uptake = { NH4 = 0.0, NO2 = 0.0, NO3 = 0.0, PO4 = 3.9317285963635416e-09, SiO2 = 0.0, FeT = 1.5726914385454164e-11 }
+production = 4.7180743156362497e-07
+chlorophyll = 0.01061468056791818
+Nfix = 6.290765754181665e-08
+calcification = 0.0
+oxygen = 6.683938613818021e-07
+alkalinity = 0.0
+
+[cases.diatom]
+class = "c15"
+initial_chlorophyll = 0.01
+supply = { NH4 = 0.05, NO2 = 0.2, NO3 = 0.8, PO4 = 0.1, SiO2 = 10.0, FeT = 0.001 }
+uptake = { NH4 = 3.3961196419155516e-08, NO2 = 1.0647616512483496e-08, NO3 = 4.2590466049933984e-08, PO4 = 5.449954936348312e-09, SiO2 = 2.615978369447189e-07, FeT = 5.4499549363483116e-12 }
+production = 6.539945923617974e-07
+chlorophyll = 0.011495800350932372
+Nfix = 0.0
+calcification = 0.0
+oxygen = 9.26492339179213e-07
+alkalinity = 4.2590466049933984e-08
+
+[cases.cocco_swapped]
+class = "c05"
+initial_chlorophyll = 0.01
+supply = { NH4 = 0.05, NO2 = 0.8, NO3 = 0.2, PO4 = 0.1, SiO2 = 10.0, FeT = 0.001 }
+uptake = { NH4 = 3.45524480252734e-08, NO2 = 3.8764736778243865e-08, NO3 = 9.691184194560966e-09, PO4 = 5.188023062379889e-09, SiO2 = 0.0, FeT = 5.18802306237989e-12 }
+production = 6.225627674855867e-07
+chlorophyll = 0.011009778182540366
+Nfix = 0.0
+calcification = 4.980502139884694e-07
+oxygen = 8.819639206045812e-07
+alkalinity = -9.864092437823778e-07
+
+[cases.diazo_low_phosphate]
+class = "c10"
+initial_chlorophyll = 0.010000000000000002
+supply = { NH4 = 0.05, NO2 = 0.2, NO3 = 0.8, PO4 = 0.0001, SiO2 = 10.0, FeT = 0.001 }
+uptake = { NH4 = 0.0, NO2 = 0.0, NO3 = 0.0, PO4 = 2.379959366834777e-10, SiO2 = 0.0, FeT = 9.519837467339108e-13 }
+production = 2.8559512402017327e-08
+chlorophyll = 0.0094509022425821
+Nfix = 3.807934986935643e-09
+calcification = 0.0
+oxygen = 4.0459309236191214e-08
+alkalinity = 0.0
+
+[cases.diazo_low_iron]
+class = "c10"
+initial_chlorophyll = 0.010000000000000002
+supply = { NH4 = 0.05, NO2 = 0.2, NO3 = 0.8, PO4 = 0.1, SiO2 = 10.0, FeT = 1e-06 }
+uptake = { NH4 = 0.0, NO2 = 0.0, NO3 = 0.0, PO4 = 5.614644675952174e-10, SiO2 = 0.0, FeT = 2.2458578703808694e-12 }
+production = 6.737573611142609e-08
+chlorophyll = 0.009552940930859913
+Nfix = 8.983431481523477e-09
+calcification = 0.0
+oxygen = 9.544895949118696e-08
+alkalinity = 0.0
+
+[cases.diatom_low_silicate]
+class = "c15"
+initial_chlorophyll = 0.01
+supply = { NH4 = 0.05, NO2 = 0.2, NO3 = 0.8, PO4 = 0.1, SiO2 = 0.01, FeT = 0.001 }
+uptake = { NH4 = 3.1316599338918453e-09, NO2 = 9.818474476588813e-10, NO3 = 3.927389790635525e-09, PO4 = 5.025560732616407e-10, SiO2 = 2.4122691516558753e-08, FeT = 5.025560732616408e-13 }
+production = 6.030672879139689e-08
+chlorophyll = 0.009569168669426495
+Nfix = 0.0
+calcification = 0.0
+oxygen = 8.543453245447892e-08
+alkalinity = 3.927389790635525e-09
