@@ -43,9 +43,12 @@ Construct the Darwin model through Agate. The default `:Follett2022` variant tar
 the explicit-bacteria experiment of [Follett et al. (2022)](https://doi.org/10.1073/pnas.2110993118).
 All 31 phototrophs grow with prognostic chlorophyll. Diazo and Tricho meet their
 nitrogen demand by fixation. The other phototrophs use ammonium, nitrite and
-nitrate. Diatom also requires silicate. Particulate silica dissolves at its 20 °C rate.
+nitrate. Diatom also requires silicate.
 Temperature-dependent linear and quadratic mortality act on all 50 classes.
 Mortality supplies dissolved and particulate organic matter and particulate silica.
+Particulate organic matter dissolves into organic pools that remineralize to
+DIC, ammonium, phosphate and dissolved iron. Particulate silica dissolves to
+silicate. These background rates depend on temperature.
 This reduction uses a zero biomass floor and omits CDOM, grazing and calcification.
 Mortality export fractions vary linearly with log volume. For diameters outside
 the reference range, check both export fractions and override them if needed.

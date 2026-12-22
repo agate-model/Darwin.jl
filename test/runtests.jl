@@ -18,6 +18,7 @@ end
 
 include("reference.jl")
 include("mortality.jl")
+include("recycling.jl")
 include("phototrophy.jl")
 
 @ci_time "DarOne reference suite" @testset "DarOne fixed-stoichiometry reference" begin
@@ -48,6 +49,7 @@ include("phototrophy.jl")
         quadratic_mortality_rate=0.0, zoo_quadratic_mortality_rate=0.0
     )
     test_mortality(model, plankton, no_linear_mortality, no_quadratic_mortality)
+    test_recycling(model)
 
     # The original growth controls were generated with both mortality rates zero.
     growth_model = Darwin.construct(;

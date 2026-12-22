@@ -1,0 +1,36 @@
+step_seconds = 10800.0
+reaction_par_uEin_m2_s = 0.0
+
+# Concentrations before and after one oxic step (mmol element m⁻³).
+# Unlisted concentrations in each table are zero in Darwin.jl.
+
+[cases.dissolved]
+temperature_C = 10.0
+initial = { DIC = 2000.0, DOC = 12.0, DON = 1.5, DOP = 0.08, DOFe = 0.0004 }
+
+[cases.dissolved.final]
+DIC = 2000.004181711073
+NH4 = 0.0005227138841144086
+PO4 = 2.7878073819435122e-05
+FeT = 1.393903690971756e-07
+DOC = 11.995818288927085
+DON = 1.4994772861158856
+DOP = 0.07997212192618057
+DOFe = 0.0003998606096309028
+
+[cases.particulate]
+temperature_C = 30.0
+initial = { DIC = 2000.0, POC = 6.0, PON = 0.7, POP = 0.04, POFe = 0.00014, POSi = 1.8 }
+
+[cases.particulate.final]
+DIC = 2000.0
+SiO2 = 0.004648784969844304
+DOC = 0.038740122685487724
+DON = 0.0045196809799735675
+DOP = 0.0002582674845699181
+DOFe = 9.039361959947134e-07
+POC = 5.961259877314513
+PON = 0.6954803190200264
+POP = 0.03974173251543008
+POFe = 0.00013909606380400528
+POSi = 1.7953512150301558

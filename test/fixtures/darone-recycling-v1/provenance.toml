@@ -1,0 +1,34 @@
+reference_sha256 = "ae4ac41fd9cf08e3f7c3a676f940f9ab66ebcbf2653442ebeb7cfc21267f18b9"
+base_reference_sha256 = "4a13a906567fcb044b94c7a7a1d487a9c153cb51d59b5175785d886da9e49872"
+executable_sha256 = "13d16137fe4ef8d5c25a7adbb16f36b1f203a29677d73b684fe6e292f511d2a4"
+darwin_params_sha256 = "fd15dcdd682855a4f8d96e486e3b3d9c3060fd1288de0d62eeaff41bcc37f7a8"
+darwin_traits_sha256 = "782fb0a69d5234f8b7e86ff557c92bed34976c82ce3dd899abfa37332b8a145c"
+
+# Start from the linear case in darone-mortality-v1. Remove the MORT2 override.
+# Set all plankton and pigments to zero. Retain the oxic carbon background and
+# prescribe the listed organic and opal pools only. Keep CDOM compiled and
+# restore the nine background turnover rates from darone-phototrophs-v1.
+[experiment]
+DarOne = "0.2.1"
+build = "scalar-light"
+PARconst = 0.0
+Knita = 0.0
+Knitb = 0.0
+fracCDOM = 0.0
+ALK = 2300.0
+O2 = 200.0
+
+[changed_input_sha256]
+"data.darwin" = "8530c49c5e0ffc788ab7410d620c0dc021310f77535bd6d2226dad59b8040c6c"
+"data.traits" = "a8ae4957fd76489538b94907a9dcbc0ab912677fb094ebe446dfb8db23531134"
+"data.diagnostics" = "887053d4b043a6e436f73ab731f7ef8c0e1740a9c1c2073385b5376dc8ff4e7d"
+
+[cases.dissolved]
+tRef = 10.0
+data_sha256 = "7fbdb2150eec73a91a7bb2afda23429eb2b9547dee2e0770865f090b24230da8"
+data_ptracers_sha256 = "aea4d9bf199dd34e28cce4ea31f83292b2f57b4ab35fff9e63e3cfdc30c6b5d3"
+
+[cases.particulate]
+tRef = 30.0
+data_sha256 = "419a002b7a1dbe51f7eca2e3ca1da1cc70fd71f05aa4363f05d651061a4fa609"
+data_ptracers_sha256 = "e5f6b96f7b76ea7e8bd6ad7361a036e614ab95a9ee5a9df384de416a11a78a0a"

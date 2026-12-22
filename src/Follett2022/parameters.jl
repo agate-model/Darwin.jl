@@ -124,6 +124,16 @@ function Agate.Parameters.parameter_definitions(::Follett2022)
         zoo_quadratic_mortality_rate=Parameter(vcat(fill(1e-7, 5), fill(1e-6, 11))),
         linear_mortality_export_fraction=Parameter(mortality_export),
         quadratic_mortality_export_fraction=Parameter(mortality_export),
-        silica_dissolution_rate=Parameter(1.5432e-7), # DarOne kPOSi in s⁻¹ at 20 °C
+        remineralization_q10=Parameter(exp(10 * 0.0438)),
+        # Background turnover rates in s⁻¹ at 20 °C.
+        doc_remineralization_rate=Parameter(5e-8),
+        don_remineralization_rate=Parameter(5e-8),
+        dop_remineralization_rate=Parameter(5e-8),
+        dofe_remineralization_rate=Parameter(5e-8),
+        poc_solubilization_rate=Parameter(1 / (30 * 86400)),
+        pon_solubilization_rate=Parameter(1 / (30 * 86400)),
+        pop_solubilization_rate=Parameter(1 / (30 * 86400)),
+        pofe_solubilization_rate=Parameter(1 / (30 * 86400)),
+        silica_dissolution_rate=Parameter(1.5432e-7),
     )
 end

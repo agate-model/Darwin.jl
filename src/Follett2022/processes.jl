@@ -105,6 +105,18 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
         )
     end
 
+    recycling_temperature = Temperature(
+        Q10();
+        bindings=(q10=:remineralization_q10, reference_temperature=:reference_temperature),
+    )
+    turnover(source, destination, rate) = Remineralization(
+        LinearRemineralization();
+        sources=source,
+        destination,
+        factors=(temperature=recycling_temperature,),
+        bindings=(; rate),
+    )
+
     return (
         pro_syn_growth=mixed_din_growth(
             (:Pro, :Syn);
@@ -182,11 +194,14 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
             zoo=:zoo_quadratic_mortality_rate,
             bacteria=:quadratic_mortality_rate,
         ),
-        silica_dissolution=Remineralization(
-            LinearRemineralization();
-            sources=:POSi,
-            destination=:SiO2,
-            bindings=(rate=:silica_dissolution_rate,),
-        ),
+        doc_remineralization=turnover(:DOC, :DIC, :doc_remineralization_rate),
+        don_remineralization=turnover(:DON, :NH4, :don_remineralization_rate),
+        dop_remineralization=turnover(:DOP, :PO4, :dop_remineralization_rate),
+        dofe_remineralization=turnover(:DOFe, :FeT, :dofe_remineralization_rate),
+        poc_solubilization=turnover(:POC, :DOC, :poc_solubilization_rate),
+        pon_solubilization=turnover(:PON, :DON, :pon_solubilization_rate),
+        pop_solubilization=turnover(:POP, :DOP, :pop_solubilization_rate),
+        pofe_solubilization=turnover(:POFe, :DOFe, :pofe_solubilization_rate),
+        silica_dissolution=turnover(:POSi, :SiO2, :silica_dissolution_rate),
     )
 end
