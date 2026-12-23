@@ -1,7 +1,7 @@
 step_seconds = 10800.0
 
-# One isolated feeding step in darkness. Carbon and product pools are in mmol
-# element m⁻³, CDOM in mmol P m⁻³ and pigments in mg Chl m⁻³. Unlisted pools are zero.
+# One-step Zoo controls in darkness. Concentrations in mmol element m⁻³,
+# CDOM in mmol P m⁻³ and pigments in mg Chl m⁻³. Unlisted pools are zero.
 
 [cases.low]
 temperature_C = 10.0
@@ -112,3 +112,124 @@ Diatom_1_carbon = 1.9786365756102506
 Zoo_5 = 0.4102544437070797
 PicoEuk_2_chlorophyll = 0.02074546302441003
 Diatom_1_chlorophyll = 0.2374363890732301
+
+# Matched food for Zoo_5. Diazo supplies four times the Fe per unit C.
+
+[cases.fixer]
+temperature_C = 20.0
+reaction_par_uEin_m2_s = 0.0
+
+[cases.fixer.initial]
+DIC = 2000.0
+Diazo_1_carbon = 0.9
+Zoo_5 = 0.4
+Diazo_1_chlorophyll = 0.072
+
+[cases.fixer.final]
+DIC = 2000.0
+DOC = 0.004708608859818463
+DON = 0.0006278145146424618
+DOP = 3.923840716515387e-05
+DOFe = 2.1588189680420185e-07
+POC = 0.0032031352787880714
+PON = 0.00042708470383840937
+POP = 2.6692793989900596e-05
+POFe = 1.4445512041593258e-07
+CDOM = 8.007838196970177e-07
+Diazo_1_carbon = 0.8882237673573968
+Zoo_5 = 0.40376839444563306
+Diazo_1_chlorophyll = 0.07105790138859173
+
+[cases.cocco]
+temperature_C = 20.0
+reaction_par_uEin_m2_s = 0.0
+
+[cases.cocco.initial]
+DIC = 2000.0
+Cocco_1_carbon = 1.0
+Zoo_5 = 0.4
+Cocco_1_chlorophyll = 0.08
+
+[cases.cocco.final]
+DIC = 2000.0
+DOC = 0.004708608859818463
+DON = 0.0006278145146424619
+DOP = 3.923840716515387e-05
+DOFe = 3.9238407165153866e-08
+POC = 0.0032031352787880714
+PON = 0.00042708470383840953
+POP = 2.6692793989900596e-05
+POFe = 2.6692793989900595e-08
+CDOM = 8.007838196970177e-07
+Cocco_1_carbon = 0.9882237673573968
+Zoo_5 = 0.40376839444563306
+Cocco_1_chlorophyll = 0.07905790138859174
+
+# c24 feeding on c49. PP0024 and GrGn0024 are in mmol C m⁻³ s⁻¹.
+
+[dino]
+temperature_C = 20.0
+
+[dino.initial]
+DIC = 2000.0
+NO3 = 1.0
+PO4 = 0.1
+FeT = 0.001
+Dino_1_carbon = 0.4
+Dino_1_chlorophyll = 0.03
+
+[dino.cases.feeding]
+reaction_par_uEin_m2_s = 0.0
+initial_prey = 1.0
+PP0024 = 0.0
+GrGn0024 = 1.5126351953140413e-06
+Dino_1_carbon = 0.4163364601093917
+Dino_1_chlorophyll = 0.03
+Bact_2 = 0.9489485621581512
+
+[dino.cases.photosynthesis]
+reaction_par_uEin_m2_s = 97.96107305032506
+initial_prey = 0.0
+PP0024 = 1.6880706208701448e-06
+GrGn0024 = 0.0
+Dino_1_carbon = 0.41823116270539756
+Dino_1_chlorophyll = 0.03190283972665565
+Bact_2 = 0.0
+
+[dino.cases.combined]
+reaction_par_uEin_m2_s = 97.96107305032506
+initial_prey = 1.0
+PP0024 = 1.6880706208701448e-06
+GrGn0024 = 1.5126351953140413e-06
+Dino_1_carbon = 0.4345676228147892
+Dino_1_chlorophyll = 0.03190283972665565
+Bact_2 = 0.9489485621581512
+
+# Trajectory B continues the picoeuk_rich experiment for one day in total.
+
+[history]
+steps = 8
+
+[history.final]
+DIC = 2000.0001935867483
+NO3 = 1.6445470842788129e-07
+NO2 = 9.43034124954656e-06
+NH4 = 1.621677048440199e-05
+PO4 = 1.6132229026485267e-06
+FeT = 1.6132229026485269e-09
+SiO2 = 0.00020590939427350954
+DOC = 0.10200625606355691
+DON = 0.013600834141807584
+DOP = 0.000850052133862974
+DOFe = 8.500521338629741e-07
+POC = 0.06784961928411412
+PON = 0.009046615904548552
+POP = 0.0005654134940342845
+POFe = 5.654134940342845e-07
+POSi = 0.03606524633674582
+CDOM = 1.735499793443584e-05
+PicoEuk_2_carbon = 0.37754250425678204
+Diatom_1_carbon = 0.9093221106724516
+Zoo_5 = 0.48100332322264533
+PicoEuk_2_chlorophyll = 0.030203400340542565
+Diatom_1_chlorophyll = 0.10911865328069421

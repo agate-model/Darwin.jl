@@ -1,5 +1,5 @@
 using Agate.Components: composition
-using Agate.Diagnostics: NPP, biogeochemical_diagnostics
+using Agate.Diagnostics: GrazingGain, NPP, biogeochemical_diagnostics
 using Agate.Introspection:
     interaction_matrix, pfts, plankton_diameters, plankton_tracers, tracer_indices
 using Agate.ModelFamilies: component_definitions

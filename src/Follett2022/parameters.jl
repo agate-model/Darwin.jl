@@ -1,16 +1,26 @@
 using Oceananigans.Units: day, second
 
-# DarOne specifies PALAT as a table. These profiles reproduce it on the
-# native grid, where adjacent log10 biovolume bins differ by 0.513.
-function feeding_preference(consumer, prey, _)
-    separation = round(Int, 3 * log10(consumer.diameter / prey.diameter) / 0.513)
-    if consumer.name === :Zoo_16 # generalist, DarOne class c47
-        return 5 <= separation <= 21 ? 0.1 : 0.0
+@inline function feeding_preference(consumer, prey, traits)
+    generalist =
+        consumer.pft === :Zoo && consumer.diameter >= traits.generalist_minimum_diameter
+    specificity = generalist ? zero(traits.feeding_specificity) : traits.feeding_specificity
+    peak = generalist ? traits.generalist_palatability : traits.maximum_palatability
+    protection = if !generalist && prey.pft in (:Cocco, :Diatom)
+        traits.mineral_protection
+    else
+        zero(traits.mineral_protection)
     end
-
-    first_bin = prey.pft === :Tricho ? 8 : 5
-    preferences = prey.pft in (:Cocco, :Diatom) ? (0.27, 0.9, 0.27) : (0.3, 1.0, 0.3)
-    return get(preferences, separation - first_bin + 1, 0.0)
+    optimum = traits.optimum_predator_prey_ratio
+    if prey.pft === :Tricho
+        optimum *= traits.tricho_diameter_multiplier
+    end
+    return allometric_palatability_log_gaussian(
+        PalatabilityPreyParameters(prey.diameter, protection),
+        PalatabilityPredatorParameters(consumer.diameter, optimum, specificity);
+        maximum_palatability=peak,
+        minimum_palatability=traits.minimum_palatability,
+        minimum_diameter_ratio=traits.minimum_diameter_ratio,
+    )
 end
 
 function Agate.Parameters.parameter_definitions(::Follett2022)
@@ -77,6 +87,21 @@ function Agate.Parameters.parameter_definitions(::Follett2022)
     maximum_quantum_yield = 4e-5 # mmol C per µmol photons
     chlorophyll_specific_absorption = 0.02 # m² per mg Chl, Darwin3 without RADTRANS
 
+    # DarOne PALAT peaks six log-volume intervals apart, nine for Tricho.
+    # Adjacent preferences are 0.3 of peak. The next (0.3^4) falls below 0.01.
+    log_volume_step = 0.513 * log(10)
+    feeding_traits = (
+        optimum_predator_prey_ratio=ConstructionParameter(exp(6 * log_volume_step / 3)),
+        tricho_diameter_multiplier=ConstructionParameter(exp(log_volume_step)),
+        feeding_specificity=ConstructionParameter(-log(0.3) / log_volume_step^2),
+        maximum_palatability=ConstructionParameter(1.0),
+        mineral_protection=ConstructionParameter(0.1),
+        generalist_minimum_diameter=ConstructionParameter(1600.0), # µm
+        generalist_palatability=ConstructionParameter(0.1),
+        minimum_diameter_ratio=ConstructionParameter(5.0),
+        minimum_palatability=ConstructionParameter(0.01),
+    )
+
     return (
         nitrogen_to_carbon=Parameter(nitrogen_to_carbon),
         phosphorus_to_carbon=Parameter(phosphorus_to_carbon),
@@ -131,7 +156,10 @@ function Agate.Parameters.parameter_definitions(::Follett2022)
         diatom_q10=Parameter(exp(10 * 0.0445)),
         dino_q10=Parameter(exp(10 * 0.0513)),
         reference_temperature=Parameter(20.0),
-        palatability=Parameter(DerivedDefault(InteractionMatrix(feeding_preference))),
+        feeding_traits...,
+        palatability=Parameter(
+            DerivedDefault(InteractionMatrix(feeding_preference); deps=keys(feeding_traits))
+        ),
         # Power laws reproducing the GRAZEMAX overrides in data.traits.
         dino_maximum_grazing_rate=volume_law(12.61308227687442 / day, -0.144),
         zoo_maximum_grazing_rate=volume_law(15.766352846093 / day, -0.144),

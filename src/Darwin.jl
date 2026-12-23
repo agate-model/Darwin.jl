@@ -5,10 +5,19 @@ module Darwin
 
 import Agate
 using Agate.Components: Plankton, Pool
-using Agate.Library.Allometry: AllometricParam, PowerLaw
+using Agate.Library.Allometry:
+    AllometricParam,
+    PalatabilityPredatorParameters,
+    PalatabilityPreyParameters,
+    PowerLaw,
+    allometric_palatability_log_gaussian
 using Agate.ModelFamilies: AbstractModelFamily
 using Agate.Parameters:
-    DerivedDefault, DiameterIndexedVectorDefault, InteractionMatrix, Parameter
+    ConstructionParameter,
+    DerivedDefault,
+    DiameterIndexedVectorDefault,
+    InteractionMatrix,
+    Parameter
 using Agate.Processes:
     CappedSum,
     Consumption,
@@ -53,9 +62,10 @@ All 31 phototrophs grow with prognostic chlorophyll. Diazo and Tricho meet their
 nitrogen demand by fixation. The other phototrophs use ammonium, nitrite and
 nitrate. Diatom also requires silicate.
 Dino and Zoo graze according to the total palatable biomass available to
-each consumer. Preferences reproduce the DarOne table on the default grid.
-Custom sizes use the nearest log-volume separation bin. The generalist diet
-stays with `Zoo_16` if present. Override `palatability` with a consumer-by-prey
+each consumer. A log-Gaussian size preference reconstructs the DarOne table
+on the default grid. For custom grids we assume Zoo at or above
+`generalist_minimum_diameter` (1600 µm) take all prey at least five times
+smaller with equal preference. Override `palatability` with a consumer-by-prey
 matrix to change the food web. Zero links are omitted during construction.
 Reconstruct the model to activate a previously omitted link.
 Temperature-dependent linear and quadratic mortality act on the biomass
