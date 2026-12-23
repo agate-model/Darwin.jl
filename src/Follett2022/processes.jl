@@ -45,8 +45,8 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
         acclimation_rate=:acclimation_rate,
         minimum_par=:minimum_par,
     )
-    temperature(q10) = Temperature(
-        Q10(:plankton); bindings=(; q10, reference_temperature=:reference_temperature)
+    temperature(q10, axis=:plankton) = Temperature(
+        Q10(axis); bindings=(; q10, reference_temperature=:reference_temperature)
     )
 
     function mixed_din_growth(
@@ -102,10 +102,9 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
         :heterotroph_minimum_biomass,
         :heterotroph_minimum_biomass,
     )
-    function mortality(formulation, fraction; phototroph, zoo, bacteria)
-        rates = mortality_parameters(phototroph, zoo, bacteria)
-        # Both routes deliver diatom silicon to opal, regardless of the organic split.
-        products = Products(
+    # Both routes deliver diatom silicon to opal, regardless of the organic split.
+    function organic_products(fraction; fraction_axes=(;))
+        return Products(
             (
                 particulate=(
                     carbon=:POC, nitrogen=:PON, phosphorus=:POP, iron=:POFe, silicon=:POSi
@@ -119,14 +118,39 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
                 ),
             );
             fractions=(particulate=fraction,),
-            fraction_axes=(particulate=:plankton,),
+            fraction_axes,
         )
+    end
+
+    function grazing(consumer, maximum_rate)
+        return Consumption(
+            PreferentialGrazing();
+            consumers=consumer,
+            resources=(
+                :Pro, :Syn, :PicoEuk, :Cocco, :Diazo, :Tricho, :Diatom, :Dino, :Zoo, :Bact
+            ),
+            assimilation_basis=:consumer,
+            fixed_links=true,
+            factors=(temperature=temperature(:grazing_q10, :consumer),),
+            bindings=(;
+                maximum_rate,
+                half_saturation=:grazing_half_saturation,
+                minimum_prey=:minimum_prey_biomass,
+                palatability=:palatability,
+                assimilation=:assimilation_efficiency,
+            ),
+            unassimilated_products=organic_products(:grazing_export_fraction),
+        )
+    end
+
+    function mortality(formulation, fraction; phototroph, zoo, bacteria)
+        rates = mortality_parameters(phototroph, zoo, bacteria)
         return Mortality(
             ThresholdMortality(formulation);
             plankton=keys(rates),
             factors=(temperature=temperature(:mortality_q10),),
             bindings=(; rate=rates, minimum_biomass),
-            products,
+            products=organic_products(fraction; fraction_axes=(particulate=:plankton,)),
         )
     end
 
@@ -214,6 +238,8 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
             phosphate=:dino_phosphate_half_saturation,
             iron=:dino_iron_half_saturation,
         ),
+        dino_grazing=grazing(:Dino, :dino_maximum_grazing_rate),
+        zoo_grazing=grazing(:Zoo, :zoo_maximum_grazing_rate),
         linear_mortality=mortality(
             LinearMortality(),
             :linear_mortality_export_fraction;

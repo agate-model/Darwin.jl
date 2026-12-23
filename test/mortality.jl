@@ -1,4 +1,6 @@
-function test_mortality(model, plankton, no_linear_mortality, no_quadratic_mortality)
+function test_mortality(
+    model, plankton, no_linear_mortality, no_quadratic_mortality, no_grazing
+)
     (; classes, names, ids, photo) = plankton
 
     @testset "Mortality and organic products" begin
@@ -45,6 +47,7 @@ function test_mortality(model, plankton, no_linear_mortality, no_quadratic_morta
                 acclimation_rate=0.0,
                 ammonium_oxidation_rate=0.0,
                 nitrite_oxidation_rate=0.0,
+                no_grazing...,
                 control...,
             )
             losses = Darwin.construct(; parameter_overrides=settings)

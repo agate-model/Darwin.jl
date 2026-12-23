@@ -1,6 +1,7 @@
 using Agate.Components: composition
 using Agate.Diagnostics: NPP, biogeochemical_diagnostics
-using Agate.Introspection: pfts, plankton_diameters, plankton_tracers, tracer_indices
+using Agate.Introspection:
+    interaction_matrix, pfts, plankton_diameters, plankton_tracers, tracer_indices
 using Agate.ModelFamilies: component_definitions
 using Agate.Runtime: ode_problem
 using Darwin
@@ -18,6 +19,7 @@ end
 
 include("reference.jl")
 include("mortality.jl")
+include("grazing.jl")
 include("recycling.jl")
 include("phototrophy.jl")
 
@@ -48,12 +50,17 @@ include("phototrophy.jl")
     no_quadratic_mortality = (
         quadratic_mortality_rate=0.0, zoo_quadratic_mortality_rate=0.0
     )
-    test_mortality(model, plankton, no_linear_mortality, no_quadratic_mortality)
-    test_recycling(model)
+    test_grazing(model, ref, plankton, no_linear_mortality, no_quadratic_mortality)
 
-    # The original growth controls were generated with both mortality rates zero.
+    # Earlier controls were generated with GRAZEMAX set to zero.
+    no_grazing = (dino_maximum_grazing_rate=0.0, zoo_maximum_grazing_rate=0.0)
+    test_mortality(model, plankton, no_linear_mortality, no_quadratic_mortality, no_grazing)
+    test_recycling(Darwin.construct(; parameter_overrides=no_grazing))
+
     growth_model = Darwin.construct(;
-        parameter_overrides=(; no_linear_mortality..., no_quadratic_mortality...)
+        parameter_overrides=(;
+            no_linear_mortality..., no_quadratic_mortality..., no_grazing...
+        ),
     )
     test_phototrophy(growth_model, plankton, picoeuk)
 end

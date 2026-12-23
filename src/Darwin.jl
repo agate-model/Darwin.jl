@@ -7,9 +7,11 @@ import Agate
 using Agate.Components: Plankton, Pool
 using Agate.Library.Allometry: AllometricParam, PowerLaw
 using Agate.ModelFamilies: AbstractModelFamily
-using Agate.Parameters: DiameterIndexedVectorDefault, Parameter
+using Agate.Parameters:
+    DerivedDefault, DiameterIndexedVectorDefault, InteractionMatrix, Parameter
 using Agate.Processes:
     CappedSum,
+    Consumption,
     CoupledProduct,
     ExternalSource,
     Geider,
@@ -25,6 +27,7 @@ using Agate.Processes:
     NutrientLimitation,
     NutrientResponse,
     Photoacclimation,
+    PreferentialGrazing,
     Products,
     Q10,
     QuadraticMortality,
@@ -49,6 +52,12 @@ the explicit-bacteria experiment of [Follett et al. (2022)](https://doi.org/10.1
 All 31 phototrophs grow with prognostic chlorophyll. Diazo and Tricho meet their
 nitrogen demand by fixation. The other phototrophs use ammonium, nitrite and
 nitrate. Diatom also requires silicate.
+Dino and Zoo graze according to the total palatable biomass available to
+each consumer. Preferences reproduce the DarOne table on the default grid.
+Custom sizes use the nearest log-volume separation bin. The generalist diet
+stays with `Zoo_16` if present. Override `palatability` with a consumer-by-prey
+matrix to change the food web. Zero links are omitted during construction.
+Reconstruct the model to activate a previously omitted link.
 Temperature-dependent linear and quadratic mortality act on the biomass
 above each class's minimum.
 Mortality supplies dissolved and particulate organic matter and particulate silica.
@@ -57,10 +66,10 @@ DIC, ammonium, phosphate and dissolved iron. Particulate silica dissolves to
 silicate. These background rates depend on temperature.
 Local light inhibits both stages of nitrification, ammonium oxidation to
 nitrite and nitrite oxidation to nitrate.
-A fraction of dissolved phosphorus produced by mortality and particulate
+A fraction of dissolved phosphorus produced by grazing, mortality and particulate
 turnover enters coloured dissolved organic matter (CDOM, mmol P m⁻³).
 Degradation and light-driven bleaching return its C, N, P and Fe to the
-dissolved organic pools. This reduction omits grazing and calcification.
+dissolved organic pools. This reduction omits calcification.
 Mortality export fractions vary linearly with log volume. For diameters outside
 the reference range, check both export fractions and override them if needed.
 The 16 Zoo quadratic rates are positional. Supply `zoo_quadratic_mortality_rate`

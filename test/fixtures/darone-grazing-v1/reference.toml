@@ -1,0 +1,114 @@
+step_seconds = 10800.0
+
+# One isolated feeding step in darkness. Carbon and product pools are in mmol
+# element m⁻³, CDOM in mmol P m⁻³ and pigments in mg Chl m⁻³. Unlisted pools are zero.
+
+[cases.low]
+temperature_C = 10.0
+reaction_par_uEin_m2_s = 0.0
+
+[cases.low.initial]
+DIC = 2000.0
+PicoEuk_2_carbon = 0.25
+Zoo_5 = 0.4
+PicoEuk_2_chlorophyll = 0.02
+
+[cases.low.final]
+DIC = 2000.0
+DOC = 0.0028242243112854793
+DON = 0.00037656324150473066
+DOP = 2.3535202594045666e-05
+DOFe = 2.3535202594045663e-08
+POC = 0.0019212410280853602
+PON = 0.0002561654704113814
+POP = 1.6010341900711336e-05
+POFe = 1.6010341900711336e-08
+CDOM = 4.803102570213402e-07
+PicoEuk_2_carbon = 0.24293661386733323
+Zoo_5 = 0.4022602835624534
+PicoEuk_2_chlorophyll = 0.01943492910938666
+
+[cases.high]
+temperature_C = 30.0
+reaction_par_uEin_m2_s = 0.0
+
+[cases.high.initial]
+DIC = 2000.0
+PicoEuk_2_carbon = 25.0
+Zoo_5 = 0.4
+PicoEuk_2_chlorophyll = 2.0
+
+[cases.high.final]
+DIC = 2000.0
+DOC = 0.11868046023713667
+DON = 0.015824061364951555
+DOP = 0.0009890038353094722
+DOFe = 9.890038353094722e-07
+POC = 0.08073500696403856
+PON = 0.01076466759520514
+POP = 0.0006727917247003213
+POFe = 6.727917247003214e-07
+CDOM = 2.0183751741009637e-05
+PicoEuk_2_carbon = 24.70318012145574
+Zoo_5 = 0.49498236113416305
+PicoEuk_2_chlorophyll = 1.9762544097164592
+
+[cases.picoeuk_rich]
+temperature_C = 20.0
+reaction_par_uEin_m2_s = 0.0
+
+[cases.picoeuk_rich.initial]
+DIC = 2000.0
+PicoEuk_2_carbon = 0.54
+Diatom_1_carbon = 1.0
+Zoo_5 = 0.4
+PicoEuk_2_chlorophyll = 0.0432
+Diatom_1_chlorophyll = 0.12
+
+[cases.picoeuk_rich.final]
+DIC = 2000.0
+DOC = 0.012812927411996024
+DON = 0.0017083903215994692
+DOP = 0.00010677439509996683
+DOFe = 1.0677439509996687e-07
+POC = 0.008716277151017702
+PON = 0.0011621702868023602
+POP = 7.263564292514751e-05
+POFe = 7.263564292514752e-08
+POSi = 0.004272684877949853
+CDOM = 2.1790692877544252e-06
+PicoEuk_2_carbon = 0.5186365756102508
+Diatom_1_carbon = 0.9893182878051253
+Zoo_5 = 0.4102544437070797
+PicoEuk_2_chlorophyll = 0.04149092604882006
+Diatom_1_chlorophyll = 0.11871819453661504
+
+[cases.diatom_rich]
+temperature_C = 20.0
+reaction_par_uEin_m2_s = 0.0
+
+[cases.diatom_rich.initial]
+DIC = 2000.0
+PicoEuk_2_carbon = 0.27
+Diatom_1_carbon = 2.0
+Zoo_5 = 0.4
+PicoEuk_2_chlorophyll = 0.0216
+Diatom_1_chlorophyll = 0.24
+
+[cases.diatom_rich.final]
+DIC = 2000.0
+DOC = 0.012812927411996024
+DON = 0.0017083903215994692
+DOP = 0.00010677439509996683
+DOFe = 1.0677439509996687e-07
+POC = 0.008716277151017702
+PON = 0.0011621702868023602
+POP = 7.263564292514751e-05
+POFe = 7.263564292514752e-08
+POSi = 0.008545369755899706
+CDOM = 2.1790692877544252e-06
+PicoEuk_2_carbon = 0.2593182878051254
+Diatom_1_carbon = 1.9786365756102506
+Zoo_5 = 0.4102544437070797
+PicoEuk_2_chlorophyll = 0.02074546302441003
+Diatom_1_chlorophyll = 0.2374363890732301

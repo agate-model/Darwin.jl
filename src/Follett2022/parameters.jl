@@ -1,5 +1,18 @@
 using Oceananigans.Units: day, second
 
+# DarOne specifies PALAT as a table. These profiles reproduce it on the
+# native grid, where adjacent log10 biovolume bins differ by 0.513.
+function feeding_preference(consumer, prey, _)
+    separation = round(Int, 3 * log10(consumer.diameter / prey.diameter) / 0.513)
+    if consumer.name === :Zoo_16 # generalist, DarOne class c47
+        return 5 <= separation <= 21 ? 0.1 : 0.0
+    end
+
+    first_bin = prey.pft === :Tricho ? 8 : 5
+    preferences = prey.pft in (:Cocco, :Diatom) ? (0.27, 0.9, 0.27) : (0.3, 1.0, 0.3)
+    return get(preferences, separation - first_bin + 1, 0.0)
+end
+
 function Agate.Parameters.parameter_definitions(::Follett2022)
     function volume_law(prefactor, exponent)
         law = AllometricParam(PowerLaw(); prefactor, exponent)
@@ -118,6 +131,15 @@ function Agate.Parameters.parameter_definitions(::Follett2022)
         diatom_q10=Parameter(exp(10 * 0.0445)),
         dino_q10=Parameter(exp(10 * 0.0513)),
         reference_temperature=Parameter(20.0),
+        palatability=Parameter(DerivedDefault(InteractionMatrix(feeding_preference))),
+        # Power laws reproducing the GRAZEMAX overrides in data.traits.
+        dino_maximum_grazing_rate=volume_law(12.61308227687442 / day, -0.144),
+        zoo_maximum_grazing_rate=volume_law(15.766352846093 / day, -0.144),
+        grazing_half_saturation=Parameter(5.0),
+        minimum_prey_biomass=Parameter(1.2e-8), # mmol C m⁻³
+        grazing_q10=Parameter(exp(10 * 0.0438)),
+        assimilation_efficiency=Parameter(0.32),
+        grazing_export_fraction=Parameter(0.4),
         mortality_q10=Parameter(exp(10 * 0.0438)),
         phototroph_minimum_biomass=Parameter(1.2e-18), # mmol C m⁻³
         heterotroph_minimum_biomass=Parameter(0.0),

@@ -1,0 +1,44 @@
+reference_sha256 = "ce9f7c68a1c14d74fdf6e0f35d0aacbab3b9ac2ee17c07612a502a627d705927"
+base_reference_sha256 = "ce5f2cbe1199cedd8493a02ad10e7aa321af69650ed4ca7bbf8d980713a6a814"
+executable_sha256 = "54d84787205a744069fb4be2b43efb3595e3caf53513b2258c5a48507b0d12b0"
+darwin_traits_sha256 = "12b7ac95b9e965e10e33a9ff7fb06e2c808e636665eddd68ead222aefdc537ea"
+darwin_params_sha256 = "e8e1f3467b0848d7d8558405d660f408872520e21e62c81e746985d1864da435"
+
+# Start from the dark darone-cdom-v1 cycling setup with stock GRAZEMAX
+# and XMIN. Keep nutrient and organic pools empty except DIC. Initialise
+# c04, c15, c36, Chl04 and Chl15 as listed. Compare 0 and 10,800 s.
+# Also sample GR and GRGN at both times with double precision.
+[experiment]
+DarOne = "0.2.1"
+build = "scalar-light"
+PARconst = 0.0
+fracCDOM = 0.02
+phygrazmin = 1.2e-8
+zero_traits = ["MORT", "MORT2", "ACCLIMTIMESCL", "BIOSINK"]
+ALK = 2300.0
+O2 = 200.0
+
+[changed_input_sha256]
+"data.darwin" = "9c2d45fe1095b25f7a841e55c6bfc603098b1fa6b167e07d7124e1b11dd4c23d"
+"data.traits" = "789850efa5242d25d5883d2060dccfefa021a9faa943e38ac987c2ca35023828"
+"data.diagnostics" = "e5f25b7bccbbbbfcb61657d055ef3b128d75cd6578c25a738caeb29a44e3835b"
+
+[cases.low]
+tRef = 10.0
+data_sha256 = "e25e75e4c5ab8370d92e82714b62c47a74ca27ba65c1137649e2a2dbca0251c5"
+data_ptracers_sha256 = "32232dd4a04b4f6cd47586b105b82d54cf286d1c8e6f478d4e46f83558774128"
+
+[cases.high]
+tRef = 30.0
+data_sha256 = "f16f94f5d5beea079a7b7e0249749641fc2201ff62393da53447328f9667b8f0"
+data_ptracers_sha256 = "09005277aa727779d94f5ecb09e42ea64812fad6ecc7dfcd8b3e35c6ca19e8d0"
+
+[cases.picoeuk_rich]
+tRef = 20.0
+data_sha256 = "1997ebf764a23eb59e83974bbc10705eb3f94709144132cbb08faff5bfe26d20"
+data_ptracers_sha256 = "5b5744ca8e096cdc7000b24cb74e78aec51647497105f769c4dd44206a614c72"
+
+[cases.diatom_rich]
+tRef = 20.0
+data_sha256 = "1997ebf764a23eb59e83974bbc10705eb3f94709144132cbb08faff5bfe26d20"
+data_ptracers_sha256 = "935e2e9ac8d356a9a28d955f0f3070036f48dd16e04c4a51f293e9e5a78ffae0"
