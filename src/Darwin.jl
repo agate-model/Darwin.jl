@@ -10,12 +10,16 @@ using Agate.ModelFamilies: AbstractModelFamily
 using Agate.Parameters: DiameterIndexedVectorDefault, Parameter
 using Agate.Processes:
     CappedSum,
+    CoupledProduct,
     ExternalSource,
     Geider,
     Growth,
     Liebig,
+    Light,
+    LinearInhibition,
     LinearMortality,
     LinearRemineralization,
+    LinearSaturation,
     Monod,
     Mortality,
     NutrientLimitation,
@@ -26,6 +30,7 @@ using Agate.Processes:
     QuadraticMortality,
     Remineralization,
     Temperature,
+    ThresholdMortality,
     Wroblewski1977
 
 struct Follett2022 <: AbstractModelFamily end
@@ -44,12 +49,18 @@ the explicit-bacteria experiment of [Follett et al. (2022)](https://doi.org/10.1
 All 31 phototrophs grow with prognostic chlorophyll. Diazo and Tricho meet their
 nitrogen demand by fixation. The other phototrophs use ammonium, nitrite and
 nitrate. Diatom also requires silicate.
-Temperature-dependent linear and quadratic mortality act on all 50 classes.
+Temperature-dependent linear and quadratic mortality act on the biomass
+above each class's minimum.
 Mortality supplies dissolved and particulate organic matter and particulate silica.
 Particulate organic matter dissolves into organic pools that remineralize to
 DIC, ammonium, phosphate and dissolved iron. Particulate silica dissolves to
 silicate. These background rates depend on temperature.
-This reduction uses a zero biomass floor and omits CDOM, grazing and calcification.
+Local light inhibits both stages of nitrification, ammonium oxidation to
+nitrite and nitrite oxidation to nitrate.
+A fraction of dissolved phosphorus produced by mortality and particulate
+turnover enters coloured dissolved organic matter (CDOM, mmol P m⁻³).
+Degradation and light-driven bleaching return its C, N, P and Fe to the
+dissolved organic pools. This reduction omits grazing and calcification.
 Mortality export fractions vary linearly with log volume. For diameters outside
 the reference range, check both export fractions and override them if needed.
 The 16 Zoo quadratic rates are positional. Supply `zoo_quadratic_mortality_rate`

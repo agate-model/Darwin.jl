@@ -1,0 +1,28 @@
+step_seconds = 10800.0
+
+# First oxic step. DIC is in mmol C m⁻³ and nitrogen pools in mmol N m⁻³.
+# Unlisted concentrations are zero. Light is the local PAR at the reaction.
+
+[cases.ammonium]
+temperature_C = 10.0
+reaction_par_uEin_m2_s = 0.0
+initial = { DIC = 2000.0, NH4 = 0.8 }
+final = { DIC = 2000.0, NH4 = 0.6000000000000001, NO2 = 0.2 }
+
+[cases.nitrite]
+temperature_C = 30.0
+reaction_par_uEin_m2_s = 0.0
+initial = { DIC = 2000.0, NO2 = 0.4 }
+final = { DIC = 2000.0, NO2 = 0.395, NO3 = 0.005 }
+
+[cases.mixed]
+temperature_C = 20.0
+reaction_par_uEin_m2_s = 5.0
+initial = { DIC = 2000.0, NH4 = 0.8, NO2 = 0.4 }
+final = { DIC = 2000.0, NH4 = 0.7000000000000001, NO2 = 0.4975, NO3 = 0.0025 }
+
+[cases.bright]
+temperature_C = 20.0
+reaction_par_uEin_m2_s = 20.0
+initial = { DIC = 2000.0, NH4 = 0.8, NO2 = 0.4 }
+final = { DIC = 2000.0, NH4 = 0.8, NO2 = 0.4 }

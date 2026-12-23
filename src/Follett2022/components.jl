@@ -87,6 +87,7 @@ function Agate.ModelFamilies.component_definitions(::Follett2022)
         DON=Pool(:nitrogen),
         DOP=Pool(:phosphorus),
         DOFe=Pool(:iron),
+        CDOM=Pool(:phosphorus),
         POC=Pool(:carbon),
         PON=Pool(:nitrogen),
         POP=Pool(:phosphorus),

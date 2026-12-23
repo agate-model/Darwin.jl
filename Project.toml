@@ -4,10 +4,12 @@ version = "0.1.0"
 
 [deps]
 Agate = "41889b7c-c35c-4f16-abd7-94b299d9fd29"
+Oceananigans = "9e8cae18-63c1-5223-a75c-80ca9d6e9a09"
 
 [sources]
-Agate = {url = "https://github.com/agate-model/Agate.jl.git", rev = "096b9c489fc000d5cdfd7037a55961e0993fa07d"}
+Agate = {url = "https://github.com/agate-model/Agate.jl.git", rev = "431e9b3f6d24ef057b688aeb016c5f43bdbc044e"}
 
 [compat]
 Agate = "0.20"
+Oceananigans = "0.118"
 julia = "1.11"

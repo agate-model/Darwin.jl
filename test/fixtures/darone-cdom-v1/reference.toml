@@ -1,0 +1,98 @@
+step_seconds = 10800.0
+
+# First oxic step. CDOM is measured in mmol P m⁻³ in this configuration.
+# Unlisted pools are zero. Light is local PAR at the reaction.
+
+[cases.particulate]
+temperature_C = 30.0
+reaction_par_uEin_m2_s = 0.0
+initial = { DIC = 2000.0, POC = 6.0, PON = 0.7, POP = 0.04, POFe = 0.00014 }
+
+[cases.particulate.final]
+DIC = 2000.0
+DOC = 0.03812028072251992
+DON = 0.004437035384911194
+DOP = 0.00025310213487851976
+DOFe = 8.987708463033151e-07
+POC = 5.961259877314513
+PON = 0.6954803190200264
+POP = 0.03974173251543008
+POFe = 0.00013909606380400528
+CDOM = 5.165349691398362e-06
+
+[cases.dark]
+temperature_C = 10.0
+reaction_par_uEin_m2_s = 0.0
+initial = { DIC = 2000.0, CDOM = 0.02 }
+final = { DIC = 2000.0, DOC = 0.0006453216527722843, DON = 8.604288703630457e-05, DOP = 5.377680439769036e-06, DOFe = 5.377680439769036e-09, CDOM = 0.019994622319560233 }
+
+[cases.intermediate]
+temperature_C = 20.0
+reaction_par_uEin_m2_s = 30.0
+initial = { DIC = 2000.0, CDOM = 0.02 }
+final = { DIC = 2000.0, DOC = 0.026050377600000008, DON = 0.0034733836800000008, DOP = 0.00021708648000000005, DOFe = 2.1708648000000004e-07, CDOM = 0.01978291352 }
+
+[cases.bright]
+temperature_C = 30.0
+reaction_par_uEin_m2_s = 90.0
+initial = { DIC = 2000.0, CDOM = 0.02 }
+final = { DIC = 2000.0, DOC = 0.07918599094823439, DON = 0.010558132126431252, DOP = 0.0006598832579019533, DOFe = 6.598832579019534e-07, CDOM = 0.019340116742098047 }
+
+# Mixed case with active mortality, pigment acclimation and nitrification.
+# c03, c10, c15, c36, c37 and c48 use their Darwin.jl tracer names below.
+# Biomass is in mmol C m⁻³ and chlorophyll is in mg Chl m⁻³.
+[cases.combined]
+temperature_C = 20.0
+reaction_par_uEin_m2_s = 0.0
+
+[cases.combined.initial]
+DIC = 2000.0
+NO3 = 0.8
+NO2 = 0.2
+NH4 = 0.05
+PO4 = 0.1
+FeT = 0.001
+SiO2 = 10.0
+POC = 6.0
+PON = 0.7
+POP = 0.04
+POFe = 0.00014
+POSi = 1.8
+CDOM = 0.02
+PicoEuk_1_carbon = 0.065
+Diazo_1_carbon = 0.1
+Diatom_1_carbon = 0.125
+Zoo_5 = 0.22999999999999998
+Zoo_6 = 0.235
+Bact_1 = 0.29
+PicoEuk_1_chlorophyll = 0.0034450000000000006
+Diazo_1_chlorophyll = 0.008100000000000001
+Diatom_1_chlorophyll = 0.012625
+
+[cases.combined.final]
+DIC = 2000.0
+NO3 = 0.8025
+NO2 = 0.21000000000000002
+NH4 = 0.037500000000000006
+PO4 = 0.1
+FeT = 0.001
+SiO2 = 10.0029999808
+DOC = 0.029427801362435998
+DON = 0.0035070401816581324
+DOP = 0.00020356501135363335
+DOFe = 6.382700540203e-07
+POC = 5.9760071017118
+PON = 0.6972176135615733
+POP = 0.03984172584759833
+POFe = 0.00013942889080493164
+POSi = 1.7974387692
+CDOM = 0.019995651041048033
+PicoEuk_1_carbon = 0.06443383700000001
+Diazo_1_carbon = 0.09912520000000001
+Diatom_1_carbon = 0.123903125
+Zoo_5 = 0.22944606799999998
+Zoo_6 = 0.23389596999999998
+Bact_1 = 0.28928277199999997
+PicoEuk_1_chlorophyll = 0.004012180861000001
+Diazo_1_chlorophyll = 0.0087728912
+Diatom_1_chlorophyll = 0.014068903125

@@ -1,3 +1,5 @@
+using Oceananigans.Units: day, second
+
 function Agate.Parameters.parameter_definitions(::Follett2022)
     function volume_law(prefactor, exponent)
         law = AllometricParam(PowerLaw(); prefactor, exponent)
@@ -17,7 +19,7 @@ function Agate.Parameters.parameter_definitions(::Follett2022)
         nitrate_prefactor = 0.17 * daily_capacity * 0.07 / 0.51
         nutrient_exponent = capacity_exponent + 0.27 - 0.17 + 0.27
         return (;
-            maximum_rate=volume_law(daily_capacity / 86400, capacity_exponent),
+            maximum_rate=volume_law(daily_capacity / day, capacity_exponent),
             ammonium_half_saturation=volume_law(0.5 * nitrate_prefactor, nutrient_exponent),
             nitrate_half_saturation=volume_law(nitrate_prefactor, nutrient_exponent),
             phosphate_half_saturation=volume_law(
@@ -107,7 +109,7 @@ function Agate.Parameters.parameter_definitions(::Follett2022)
         maximum_chlorophyll_ratio=Parameter(0.2),
         diatom_maximum_chlorophyll_ratio=Parameter(0.3),
         minimum_chlorophyll_ratio=Parameter(0.0),
-        acclimation_rate=Parameter(1 / (2 * 86400)),
+        acclimation_rate=Parameter(1 / (2 * day)),
         minimum_par=Parameter(0.1),
         pro_syn_q10=Parameter(exp(10 * 0.0756)),
         q10=Parameter(exp(10 * 0.0637)),
@@ -117,23 +119,37 @@ function Agate.Parameters.parameter_definitions(::Follett2022)
         dino_q10=Parameter(exp(10 * 0.0513)),
         reference_temperature=Parameter(20.0),
         mortality_q10=Parameter(exp(10 * 0.0438)),
-        phototroph_linear_mortality_rate=Parameter(8e-7),
-        heterotroph_linear_mortality_rate=Parameter(2e-7),
-        quadratic_mortality_rate=Parameter(1e-7),
+        phototroph_minimum_biomass=Parameter(1.2e-18), # mmol C m⁻³
+        heterotroph_minimum_biomass=Parameter(0.0),
+        phototroph_linear_mortality_rate=Parameter(8e-7 / second),
+        heterotroph_linear_mortality_rate=Parameter(2e-7 / second),
+        quadratic_mortality_rate=Parameter(1e-7 / second),
         # DarOne data.traits sets c32–36 and c37–47 separately.
-        zoo_quadratic_mortality_rate=Parameter(vcat(fill(1e-7, 5), fill(1e-6, 11))),
+        zoo_quadratic_mortality_rate=Parameter(
+            vcat(fill(1e-7 / second, 5), fill(1e-6 / second, 11))
+        ),
         linear_mortality_export_fraction=Parameter(mortality_export),
         quadratic_mortality_export_fraction=Parameter(mortality_export),
         remineralization_q10=Parameter(exp(10 * 0.0438)),
         # Background turnover rates in s⁻¹ at 20 °C.
-        doc_remineralization_rate=Parameter(5e-8),
-        don_remineralization_rate=Parameter(5e-8),
-        dop_remineralization_rate=Parameter(5e-8),
-        dofe_remineralization_rate=Parameter(5e-8),
-        poc_solubilization_rate=Parameter(1 / (30 * 86400)),
-        pon_solubilization_rate=Parameter(1 / (30 * 86400)),
-        pop_solubilization_rate=Parameter(1 / (30 * 86400)),
-        pofe_solubilization_rate=Parameter(1 / (30 * 86400)),
-        silica_dissolution_rate=Parameter(1.5432e-7),
+        doc_remineralization_rate=Parameter(5e-8 / second),
+        don_remineralization_rate=Parameter(5e-8 / second),
+        dop_remineralization_rate=Parameter(5e-8 / second),
+        dofe_remineralization_rate=Parameter(5e-8 / second),
+        poc_solubilization_rate=Parameter(1 / (30 * day)),
+        pon_solubilization_rate=Parameter(1 / (30 * day)),
+        pop_solubilization_rate=Parameter(1 / (30 * day)),
+        pofe_solubilization_rate=Parameter(1 / (30 * day)),
+        silica_dissolution_rate=Parameter(1.5432e-7 / second),
+        cdom_fraction=Parameter(0.02),
+        cdom_carbon_to_phosphorus=Parameter(120.0),
+        cdom_nitrogen_to_phosphorus=Parameter(16.0),
+        cdom_iron_to_phosphorus=Parameter(0.001),
+        cdom_degradation_rate=Parameter(3.858e-8 / second),
+        cdom_bleaching_rate=Parameter(1.9329e-6 / second),
+        cdom_light_threshold=Parameter(60.0), # µmol photons m⁻² s⁻¹
+        ammonium_oxidation_rate=Parameter(2 / day),
+        nitrite_oxidation_rate=Parameter(0.1 / day),
+        nitrification_light_threshold=Parameter(10.0), # µmol photons m⁻² s⁻¹
     )
 end

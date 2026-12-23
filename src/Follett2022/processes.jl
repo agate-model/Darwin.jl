@@ -70,8 +70,20 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
         )
     end
 
-    function mortality(formulation, fraction; phototroph, zoo, bacteria)
-        rates = (
+    # CDOM formation follows the phosphorus flux even when the products
+    # have different C:P, N:P or Fe:P ratios from CDOM.
+    cdom_ratios = (
+        DOC=:cdom_carbon_to_phosphorus,
+        DON=:cdom_nitrogen_to_phosphorus,
+        DOFe=:cdom_iron_to_phosphorus,
+    )
+    dissolved_phosphorus = CoupledProduct(
+        :DOP; divert_to=:CDOM, fraction=:cdom_fraction, losses=cdom_ratios
+    )
+    cdom_release = CoupledProduct(:DOP; gains=cdom_ratios)
+
+    function mortality_parameters(phototroph, zoo, bacteria)
+        return (
             Pro=phototroph,
             Syn=phototroph,
             PicoEuk=phototroph,
@@ -83,6 +95,15 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
             Zoo=zoo,
             Bact=bacteria,
         )
+    end
+
+    minimum_biomass = mortality_parameters(
+        :phototroph_minimum_biomass,
+        :heterotroph_minimum_biomass,
+        :heterotroph_minimum_biomass,
+    )
+    function mortality(formulation, fraction; phototroph, zoo, bacteria)
+        rates = mortality_parameters(phototroph, zoo, bacteria)
         # Both routes deliver diatom silicon to opal, regardless of the organic split.
         products = Products(
             (
@@ -90,17 +111,21 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
                     carbon=:POC, nitrogen=:PON, phosphorus=:POP, iron=:POFe, silicon=:POSi
                 ),
                 dissolved=(
-                    carbon=:DOC, nitrogen=:DON, phosphorus=:DOP, iron=:DOFe, silicon=:POSi
+                    carbon=:DOC,
+                    nitrogen=:DON,
+                    phosphorus=dissolved_phosphorus,
+                    iron=:DOFe,
+                    silicon=:POSi,
                 ),
             );
             fractions=(particulate=fraction,),
             fraction_axes=(particulate=:plankton,),
         )
         return Mortality(
-            formulation;
+            ThresholdMortality(formulation);
             plankton=keys(rates),
             factors=(temperature=temperature(:mortality_q10),),
-            bindings=(rate=rates,),
+            bindings=(; rate=rates, minimum_biomass),
             products,
         )
     end
@@ -109,13 +134,22 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
         Q10();
         bindings=(q10=:remineralization_q10, reference_temperature=:reference_temperature),
     )
-    turnover(source, destination, rate) = Remineralization(
-        LinearRemineralization();
-        sources=source,
-        destination,
-        factors=(temperature=recycling_temperature,),
-        bindings=(; rate),
+    bleaching_light = Light(
+        LinearSaturation(); driver=:PAR, bindings=(light_threshold=:cdom_light_threshold,)
     )
+    nitrification_light = Light(
+        LinearInhibition();
+        driver=:PAR,
+        bindings=(light_threshold=:nitrification_light_threshold,),
+    )
+    turnover(source, destination, rate; factors=(temperature=recycling_temperature,)) =
+        Remineralization(
+            LinearRemineralization();
+            sources=source,
+            destination,
+            factors,
+            bindings=(; rate),
+        )
 
     return (
         pro_syn_growth=mixed_din_growth(
@@ -200,8 +234,21 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
         dofe_remineralization=turnover(:DOFe, :FeT, :dofe_remineralization_rate),
         poc_solubilization=turnover(:POC, :DOC, :poc_solubilization_rate),
         pon_solubilization=turnover(:PON, :DON, :pon_solubilization_rate),
-        pop_solubilization=turnover(:POP, :DOP, :pop_solubilization_rate),
+        pop_solubilization=turnover(:POP, dissolved_phosphorus, :pop_solubilization_rate),
         pofe_solubilization=turnover(:POFe, :DOFe, :pofe_solubilization_rate),
         silica_dissolution=turnover(:POSi, :SiO2, :silica_dissolution_rate),
+        cdom_degradation=turnover(:CDOM, cdom_release, :cdom_degradation_rate),
+        cdom_bleaching=turnover(
+            :CDOM,
+            cdom_release,
+            :cdom_bleaching_rate;
+            factors=(temperature=recycling_temperature, light=bleaching_light),
+        ),
+        ammonium_oxidation=turnover(
+            :NH4, :NO2, :ammonium_oxidation_rate; factors=(light=nitrification_light,)
+        ),
+        nitrite_oxidation=turnover(
+            :NO2, :NO3, :nitrite_oxidation_rate; factors=(light=nitrification_light,)
+        ),
     )
 end
