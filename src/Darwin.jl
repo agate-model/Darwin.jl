@@ -6,11 +6,7 @@ module Darwin
 import Agate
 using Agate.Components: Plankton, Pool
 using Agate.Library.Allometry:
-    AllometricParam,
-    PalatabilityPredatorParameters,
-    PalatabilityPreyParameters,
-    PowerLaw,
-    allometric_palatability_log_gaussian
+    AllometricParam, PowerLaw, allometric_palatability_log_gaussian
 using Agate.ModelFamilies: AbstractModelFamily
 using Agate.Parameters:
     ConstructionParameter,

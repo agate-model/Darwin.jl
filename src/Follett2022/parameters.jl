@@ -15,8 +15,11 @@ using Oceananigans.Units: day, second
         optimum *= traits.tricho_diameter_multiplier
     end
     return allometric_palatability_log_gaussian(
-        PalatabilityPreyParameters(prey.diameter, protection),
-        PalatabilityPredatorParameters(consumer.diameter, optimum, specificity);
+        prey.diameter,
+        consumer.diameter;
+        optimum_predator_prey_ratio=optimum,
+        specificity,
+        protection,
         maximum_palatability=peak,
         minimum_palatability=traits.minimum_palatability,
         minimum_diameter_ratio=traits.minimum_diameter_ratio,
