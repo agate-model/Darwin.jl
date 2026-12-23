@@ -5,7 +5,7 @@ Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
 Literate = "98b081ad-f1c9-55d3-8b20-4c87d4299306"
 
 [sources]
-Agate = {url = "https://github.com/agate-model/Agate.jl.git", rev = "096b9c489fc000d5cdfd7037a55961e0993fa07d"}
+Agate = {url = "https://github.com/agate-model/Agate.jl.git", rev = "431e9b3f6d24ef057b688aeb016c5f43bdbc044e"}
 Darwin = {path = ".."}
 
 [compat]

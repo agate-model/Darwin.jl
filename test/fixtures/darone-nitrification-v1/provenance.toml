@@ -1,0 +1,53 @@
+reference_sha256 = "0d4d85f846e40b80f37bdf1ffc6e280935694d4e64c82396aa1dccf3276ee8b3"
+base_reference_sha256 = "ae4ac41fd9cf08e3f7c3a676f940f9ab66ebcbf2653442ebeb7cfc21267f18b9"
+executable_sha256 = "54d84787205a744069fb4be2b43efb3595e3caf53513b2258c5a48507b0d12b0"
+darwin_traits_sha256 = "782fb0a69d5234f8b7e86ff557c92bed34976c82ce3dd899abfa37332b8a145c"
+
+# Keep the scalar-light setup of darone-recycling-v1. Clear the organic
+# and opal pulses, set the nitrogen pools from reference.toml and restore
+# the default Knita, Knitb and PAR_oxi. Use the local light trace and the
+# 0 and 10,800 s snapshots. Stream 5 adds gDAR18 to check alkalinity.
+[experiment]
+DarOne = "0.2.1"
+build = "scalar-light"
+Knita = 2.3148148148148147e-5
+Knitb = 1.1574074074074074e-6
+PAR_oxi = 10.0
+ALK = 2300.0
+O2 = 200.0
+
+[changed_input_sha256]
+"data.traits" = "a2dee30b77278b596044b258995ba87138a66fbfaf1fdf3db6bbe2589c7ea335"
+"data.diagnostics" = "906f484ca6e3e2dc380a80f26104815bea305f293fd91283bb04f234065fbb33"
+
+[cases.ammonium]
+tRef = 10.0
+PARconst = 0.0
+data_sha256 = "e25e75e4c5ab8370d92e82714b62c47a74ca27ba65c1137649e2a2dbca0251c5"
+data_darwin_sha256 = "ea826ab142a201d48c4ffd0c0c28ea0117fd7cce53d4ee9691760885059a42f2"
+data_ptracers_sha256 = "8362086e76a5da8ecfcba26a028a3e15b3718689279b4e113af3dd8fdaef3f95"
+darwin_params_sha256 = "bb650fed40bddc8f608f4c97f844a615e58782e5569ef8ca7f90b1e355c6eb59"
+
+[cases.nitrite]
+tRef = 30.0
+PARconst = 0.0
+data_sha256 = "f16f94f5d5beea079a7b7e0249749641fc2201ff62393da53447328f9667b8f0"
+data_darwin_sha256 = "ea826ab142a201d48c4ffd0c0c28ea0117fd7cce53d4ee9691760885059a42f2"
+data_ptracers_sha256 = "c30388c49fcdb19e178cbf26a32db87227f202f0d8a7938d67995ae18b7cab6d"
+darwin_params_sha256 = "bb650fed40bddc8f608f4c97f844a615e58782e5569ef8ca7f90b1e355c6eb59"
+
+[cases.mixed]
+tRef = 20.0
+PARconst = 5.101006700133779
+data_sha256 = "1997ebf764a23eb59e83974bbc10705eb3f94709144132cbb08faff5bfe26d20"
+data_darwin_sha256 = "b45f09d62473f15762f1abd7a4b53aaed42d634ce5320675bb87e242dc87c787"
+data_ptracers_sha256 = "235fd81971223cef62ad500f8c4d8caeb48b91da191821322da5b6012b1abab6"
+darwin_params_sha256 = "d905970a1d89418a2af144d7e58b3fc8f2e7203723d553122d5d50dc978dd525"
+
+[cases.bright]
+tRef = 20.0
+PARconst = 20.404026800535117
+data_sha256 = "1997ebf764a23eb59e83974bbc10705eb3f94709144132cbb08faff5bfe26d20"
+data_darwin_sha256 = "e185b0b38992f060ea2b48bc3d8707ca92f8f342041f431ba49b680b94326bc0"
+data_ptracers_sha256 = "235fd81971223cef62ad500f8c4d8caeb48b91da191821322da5b6012b1abab6"
+darwin_params_sha256 = "e71ef21aba0dc3d894175be97ea12b8dbe442368109cd4995cd268bc776b4a48"

@@ -1,0 +1,65 @@
+reference_sha256 = "ce5f2cbe1199cedd8493a02ad10e7aa321af69650ed4ca7bbf8d980713a6a814"
+base_reference_sha256 = "0d4d85f846e40b80f37bdf1ffc6e280935694d4e64c82396aa1dccf3276ee8b3"
+executable_sha256 = "54d84787205a744069fb4be2b43efb3595e3caf53513b2258c5a48507b0d12b0"
+darwin_traits_sha256 = "782fb0a69d5234f8b7e86ff557c92bed34976c82ce3dd899abfa37332b8a145c"
+
+# Use the darone-nitrification-v1 cycling build and diagnostics. Keep its
+# traits unless overridden below. Restore fracCDOM and prescribe the listed
+# pools. Compare 0 and 10,800 s and use the local PAR.
+# The preprocessed CDOM branch uses phosphorus despite the tracer metadata.
+[experiment]
+DarOne = "0.2.1"
+build = "scalar-light"
+fracCDOM = 0.02
+CDOMdegrd = 3.858e-8
+CDOMbleach = 1.9329e-6
+PARCDOM = 60.0
+R_CP_CDOM = 120.0
+R_NP_CDOM = 16.0
+R_FeP_CDOM = 0.001
+ALK = 2300.0
+O2 = 200.0
+
+[cases.particulate]
+tRef = 30.0
+PARconst = 0.0
+data_sha256 = "f16f94f5d5beea079a7b7e0249749641fc2201ff62393da53447328f9667b8f0"
+data_darwin_sha256 = "9c2d45fe1095b25f7a841e55c6bfc603098b1fa6b167e07d7124e1b11dd4c23d"
+data_ptracers_sha256 = "38e4a61db766b16921505dd79c1697ac8bd44ec1c965770f2789eab38b15e8d6"
+darwin_params_sha256 = "e8e1f3467b0848d7d8558405d660f408872520e21e62c81e746985d1864da435"
+
+[cases.dark]
+tRef = 10.0
+PARconst = 0.0
+data_sha256 = "e25e75e4c5ab8370d92e82714b62c47a74ca27ba65c1137649e2a2dbca0251c5"
+data_darwin_sha256 = "9c2d45fe1095b25f7a841e55c6bfc603098b1fa6b167e07d7124e1b11dd4c23d"
+data_ptracers_sha256 = "3a8b3377e81375ab4e56f0524bd1db4b4dd4aeab9906e214aa29eaabc8b8aecd"
+darwin_params_sha256 = "e8e1f3467b0848d7d8558405d660f408872520e21e62c81e746985d1864da435"
+
+[cases.intermediate]
+tRef = 20.0
+PARconst = 30.606040200802674
+data_sha256 = "1997ebf764a23eb59e83974bbc10705eb3f94709144132cbb08faff5bfe26d20"
+data_darwin_sha256 = "160feb699744348d542cc7b2ba08f20572fabd354e6d054e3a8997ceb754ec3e"
+data_ptracers_sha256 = "3a8b3377e81375ab4e56f0524bd1db4b4dd4aeab9906e214aa29eaabc8b8aecd"
+darwin_params_sha256 = "7e3521ace404ad8ecb715856853cf5ddb98a2918089fb563b19d4e717cbeca43"
+
+[cases.bright]
+tRef = 30.0
+PARconst = 91.81812060240803
+data_sha256 = "f16f94f5d5beea079a7b7e0249749641fc2201ff62393da53447328f9667b8f0"
+data_darwin_sha256 = "52539b0b0b80f0d73a6ff32ba41781de883cfdff295e96b7c50f73de16f8f6e0"
+data_ptracers_sha256 = "3a8b3377e81375ab4e56f0524bd1db4b4dd4aeab9906e214aa29eaabc8b8aecd"
+darwin_params_sha256 = "ad912779f2fee9d98e82c518f7ced0d7f95b240b9ed135cd98a7c6ad6fea9b99"
+
+# Restore XMIN and ACCLIMTIMESCL. Keep GRAZEMAX and BIOSINK at zero.
+# Multiply c10 and Chl10 by ten before the diaz_ini_fac correction.
+[cases.combined]
+tRef = 20.0
+PARconst = 0.0
+data_sha256 = "1997ebf764a23eb59e83974bbc10705eb3f94709144132cbb08faff5bfe26d20"
+data_darwin_sha256 = "9c2d45fe1095b25f7a841e55c6bfc603098b1fa6b167e07d7124e1b11dd4c23d"
+data_ptracers_sha256 = "16dd452ff15c1912ec690b03a70162f617f2bb8c4985db50a8793dd0a981888a"
+data_traits_sha256 = "8e48c68916cde83586dc5ea8a678f4bd1f3ad287f6babc072314bfaf9232db5d"
+darwin_params_sha256 = "e8e1f3467b0848d7d8558405d660f408872520e21e62c81e746985d1864da435"
+darwin_traits_sha256 = "830276d50dff9162f759e3836f78c2cb36a8b8e4f4096570bb9e47997b98bd9d"
