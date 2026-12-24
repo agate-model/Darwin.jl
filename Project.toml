@@ -7,7 +7,7 @@ Agate = "41889b7c-c35c-4f16-abd7-94b299d9fd29"
 Oceananigans = "9e8cae18-63c1-5223-a75c-80ca9d6e9a09"
 
 [sources]
-Agate = {url = "https://github.com/agate-model/Agate.jl.git", rev = "431e9b3f6d24ef057b688aeb016c5f43bdbc044e"}
+Agate = {url = "https://github.com/agate-model/Agate.jl.git", rev = "7699ecbfeb871013cd0102d0cf1a78090d43d97e"}
 
 [compat]
 Agate = "0.20"

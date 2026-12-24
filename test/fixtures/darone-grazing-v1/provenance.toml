@@ -1,0 +1,96 @@
+reference_sha256 = "73ef753e2d17f0f38a7b01452bc2e0edb2e344e96b879c9ffbe57bda0d596b1b"
+base_reference_sha256 = "ce5f2cbe1199cedd8493a02ad10e7aa321af69650ed4ca7bbf8d980713a6a814"
+executable_sha256 = "e22be7df47e059dfa8790f36d90bd636e685f1310b325a20cbda3526a7fc4f8b"
+darwin_traits_sha256 = "12b7ac95b9e965e10e33a9ff7fb06e2c808e636665eddd68ead222aefdc537ea"
+
+# DarOne v0.2.1 scalar-light cycling build. Use stock GRAZEMAX and XMIN.
+# Initialise the listed pools and pigments, with all other plankton absent.
+# Snapshot 3d, chl, PAR, PP, GR and GRGN in double precision every 10,800 s
+# starting at zero. Rates at time zero drive the first biological step.
+[experiment]
+DarOne = "0.2.1"
+build = "scalar-light"
+nenditer = 2
+darwin_chlInitBalanced = false
+diaz_ini_fac = 1.0
+windconst = 0.0
+alpfe = 0.0
+fracCDOM = 0.02
+phygrazmin = 1.2e-8
+zero_traits = ["MORT", "MORT2", "ACCLIMTIMESCL", "BIOSINK", "R_PICPOC"]
+ALK = 2300.0
+O2 = 200.0
+
+[build_sha256]
+"darwin_plankton.f" = "7bc43c0f3e25b4e9584e2b1d104075e7fcb9840338afc96c41cb310b3e718f41"
+"darwin_light.f" = "6eb0ebd69869b3b3466ace11bb88456dee1bd0b185665218b7efd2ba421e1f4c"
+"darwin_check.f" = "359b75b4c691841606524d6f49213d6ee44d840280d160b0e8afc1e27c8d19b4"
+
+[changed_input_sha256]
+"data.traits" = "905039c1bb7d085fcdee1b3e55ecfe171c7c68f1de75782d6e2608cb6a655f60"
+"data.diagnostics" = "fa6cc23075be4bfb66058577d0e634e85399808b84dd765ce040a9118fe2a062"
+
+[dark]
+PARconst = 0.0
+data_darwin_sha256 = "bc0d41dfaf5cd635e23da49ad6ef680ccab4a355d5f5de33f056751591ae8936"
+darwin_params_sha256 = "c29cd7ded861692c78adaf4de24e03f0a0fc87e51e8116e6fcb00c7ecf3bfdde"
+
+[light]
+PARconst = 100.0
+data_darwin_sha256 = "e27225a6c125cfb99ced35bbfbfd058322b227ef96ac216d8c95145e17b27cb3"
+darwin_params_sha256 = "4ee744bded005a551b8feaac72479c6c9eb1b3463d0c6ef5aa055c6f1450edd7"
+
+[cases.low]
+tRef = 10.0
+forcing = "dark"
+data_sha256 = "e25e75e4c5ab8370d92e82714b62c47a74ca27ba65c1137649e2a2dbca0251c5"
+data_ptracers_sha256 = "82d599feb0a62e45c8d7c9b4a8b5457fc2c485124f4265aca188a36d113a3e6f"
+
+[cases.high]
+tRef = 30.0
+forcing = "dark"
+data_sha256 = "f16f94f5d5beea079a7b7e0249749641fc2201ff62393da53447328f9667b8f0"
+data_ptracers_sha256 = "96d0d3e3534906fd56512321844ebeae5b269e15c9da0971ea7ef38b5376742a"
+
+[cases.picoeuk_rich]
+tRef = 20.0
+nenditer = 9
+forcing = "dark"
+data_sha256 = "cb98861167bae34da8fefc90ff974c1a67c58a175abc24aea3a4d41a8e3697e3"
+data_ptracers_sha256 = "da84484d89f9389db7cd21de3708df35fda04cceb30d706383a1167ca46bdf0c"
+
+[cases.diatom_rich]
+tRef = 20.0
+forcing = "dark"
+data_sha256 = "1997ebf764a23eb59e83974bbc10705eb3f94709144132cbb08faff5bfe26d20"
+data_ptracers_sha256 = "7ca09ce0c551510cde5580f064da5bc218a359c04e937625345d67922b35aa06"
+
+[cases.fixer]
+tRef = 20.0
+forcing = "dark"
+data_sha256 = "1997ebf764a23eb59e83974bbc10705eb3f94709144132cbb08faff5bfe26d20"
+data_ptracers_sha256 = "6b7bf86958b631dc55d9c5a8e1c17d2ec4c0d95e01ff691eebc597b4410d48ea"
+
+[cases.cocco]
+tRef = 20.0
+forcing = "dark"
+data_sha256 = "1997ebf764a23eb59e83974bbc10705eb3f94709144132cbb08faff5bfe26d20"
+data_ptracers_sha256 = "07b9e15e6e619504ce1563ac239689d104525a22cb28cbaddd463eec2ee98d45"
+
+[dino.feeding]
+tRef = 20.0
+forcing = "dark"
+data_sha256 = "1997ebf764a23eb59e83974bbc10705eb3f94709144132cbb08faff5bfe26d20"
+data_ptracers_sha256 = "6827980ae9d397621d25391af073c8c5a54d9bc7746af4d1e4d2971e4c77ad37"
+
+[dino.photosynthesis]
+tRef = 20.0
+forcing = "light"
+data_sha256 = "1997ebf764a23eb59e83974bbc10705eb3f94709144132cbb08faff5bfe26d20"
+data_ptracers_sha256 = "43e9a3ee2891b8f95c7aea9de8b7bea69909adc711592b6febec46e59c56d2c8"
+
+[dino.combined]
+tRef = 20.0
+forcing = "light"
+data_sha256 = "1997ebf764a23eb59e83974bbc10705eb3f94709144132cbb08faff5bfe26d20"
+data_ptracers_sha256 = "6827980ae9d397621d25391af073c8c5a54d9bc7746af4d1e4d2971e4c77ad37"
