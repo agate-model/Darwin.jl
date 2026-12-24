@@ -3,7 +3,7 @@ uuid = "f62758fd-f808-4ee0-a177-b9edc87e11cf"
 version = "0.1.0"
 
 [deps]
-Agate = "41889b7c-c35c-4f16-abd7-94b299d9fd29"
+Agate = "5311c7e588227946235016f5b45c5531fb08bd91"
 Oceananigans = "9e8cae18-63c1-5223-a75c-80ca9d6e9a09"
 
 [sources]

@@ -1,5 +1,5 @@
 [deps]
-Agate = "41889b7c-c35c-4f16-abd7-94b299d9fd29"
+Agate = "5311c7e588227946235016f5b45c5531fb08bd91"
 Darwin = "f62758fd-f808-4ee0-a177-b9edc87e11cf"
 Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
 Literate = "98b081ad-f1c9-55d3-8b20-4c87d4299306"
