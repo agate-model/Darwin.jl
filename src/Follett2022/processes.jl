@@ -37,6 +37,16 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
         ),
     )
 
+    bacterial_substrates = NutrientLimitation(
+        Liebig();
+        responses=(
+            carbon=monod(:DOC, :doc_half_saturation),
+            nitrogen=monod(:DON, :don_half_saturation),
+            phosphorus=monod(:DOP, :dop_half_saturation),
+            iron=monod(:DOFe, :dofe_half_saturation),
+        ),
+    )
+
     photoacclimation = Photoacclimation(Geider(); driver=:PAR)
     pigment_bindings = (
         alpha=:chlorophyll_specific_slope,
@@ -237,6 +247,21 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
             nitrate=:dino_nitrate_half_saturation,
             phosphate=:dino_phosphate_half_saturation,
             iron=:dino_iron_half_saturation,
+        ),
+        bacterial_growth=Growth(;
+            plankton=:Bact,
+            reference_resource=:DOC,
+            additional_resources=(nitrogen=:DON, phosphorus=:DOP, iron=:DOFe),
+            factors=(
+                nutrients=bacterial_substrates, temperature=temperature(:bacterial_q10)
+            ),
+            bindings=(
+                maximum_rate=:bacterial_maximum_uptake_rate,
+                product_fraction=:bacterial_respired_fraction,
+            ),
+            products=Products((
+                inorganic=(carbon=:DIC, nitrogen=:NH4, phosphorus=:PO4, iron=:FeT),
+            )),
         ),
         dino_grazing=grazing(:Dino, :dino_maximum_grazing_rate),
         zoo_grazing=grazing(:Zoo, :zoo_maximum_grazing_rate),

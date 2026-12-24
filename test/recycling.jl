@@ -19,6 +19,13 @@ function test_recycling(model)
     end
 end
 
+function test_bacteria(model)
+    box = load_fixture(joinpath(@__DIR__, "fixtures", "darone-bacteria-v1"))
+    @testset "Bacterial growth: $name" for (name, case) in box["cases"]
+        test_pool_transfer(model, case, box["step_seconds"], box["reaction_par_uEin_m2_s"])
+    end
+end
+
 function test_pool_transfer(model, case, step, par)
     indices = tracer_indices(model)
     initial = zeros(length(indices))

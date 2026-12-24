@@ -1,0 +1,57 @@
+reference_sha256 = "19d3249df53ab043c620a4226811643d5b220e8609b6561b629ded7e71cc2567"
+base_reference_sha256 = "73ef753e2d17f0f38a7b01452bc2e0edb2e344e96b879c9ffbe57bda0d596b1b"
+executable_sha256 = "252e5583b15db0cf7967a109c48379de8b7347dc47d29da547115ec4fada6a08"
+darwin_params_sha256 = "7d583b6a3596403b48ca9c8e4011ba95b4763271d392344a5314215ee37ce1e1"
+darwin_traits_sha256 = "452414fa08746d079632b57d2d985cd267bccb0a98ac2eb81af82152a9f96a5b"
+
+# DarOne v0.2.1 scalar-light cycling build, as in darone-grazing-v1.
+# Retain the data.traits overrides for PCMAX, YIELD and the four DOM
+# half-saturations. Snapshot 3d and chl in double precision at 0 and 10,800 s.
+[experiment]
+DarOne = "0.2.1"
+build = "scalar-light"
+nenditer = 2
+darwin_chlInitBalanced = false
+diaz_ini_fac = 1.0
+PARconst = 0.0
+windconst = 0.0
+alpfe = 0.0
+fracCDOM = 0.02
+zero_traits = ["MORT", "MORT2", "GRAZEMAX", "BIOSINK", "ACCLIMTIMESCL", "R_PICPOC"]
+ALK = 2300.0
+O2 = 200.0
+
+[build_sha256]
+"darwin_plankton.f" = "7bc43c0f3e25b4e9584e2b1d104075e7fcb9840338afc96c41cb310b3e718f41"
+"darwin_light.f" = "6eb0ebd69869b3b3466ace11bb88456dee1bd0b185665218b7efd2ba421e1f4c"
+"darwin_check.f" = "359b75b4c691841606524d6f49213d6ee44d840280d160b0e8afc1e27c8d19b4"
+
+[changed_input_sha256]
+"data.darwin" = "c881506c214d8265df070bd8f921402e58c0977d36930b2cf5350ba4bf579dff"
+"data.traits" = "c58f524270787ad72f047904cf27ba07c19ccb225ccda2cf4ecf1f38882bc80f"
+"data.diagnostics" = "a340ec93f59796ddeb290d349d8cfa4296daa9aa78d887b0ce52a24abde8db94"
+
+[cases.mixed]
+tRef = 20.0
+data_sha256 = "1997ebf764a23eb59e83974bbc10705eb3f94709144132cbb08faff5bfe26d20"
+data_ptracers_sha256 = "9ce5a8de4527564293e31660f6277483174c2e7a30b0736f79650f8d283c56a9"
+
+[cases.DOC]
+tRef = 10.0
+data_sha256 = "e25e75e4c5ab8370d92e82714b62c47a74ca27ba65c1137649e2a2dbca0251c5"
+data_ptracers_sha256 = "d5088171b09e2bd906b74ffcc77ee636c2062954a2b2c8f1503ffa1935c9a818"
+
+[cases.DON]
+tRef = 10.0
+data_sha256 = "e25e75e4c5ab8370d92e82714b62c47a74ca27ba65c1137649e2a2dbca0251c5"
+data_ptracers_sha256 = "66beeb54187880ae42da21b1b491790a98dcd2356155074cd5496bc4919f5541"
+
+[cases.DOP]
+tRef = 10.0
+data_sha256 = "e25e75e4c5ab8370d92e82714b62c47a74ca27ba65c1137649e2a2dbca0251c5"
+data_ptracers_sha256 = "e610a3fce395ac585d45cad2c02912dff73179716e3d46b7beb6b82c6d403e56"
+
+[cases.DOFe]
+tRef = 10.0
+data_sha256 = "e25e75e4c5ab8370d92e82714b62c47a74ca27ba65c1137649e2a2dbca0251c5"
+data_ptracers_sha256 = "636b51b9ef5a5c748b0d8f2c5be3fc82f08030fab7d05328c4d4ee8852f9d930"

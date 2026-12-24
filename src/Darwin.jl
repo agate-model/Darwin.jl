@@ -70,6 +70,9 @@ Mortality supplies dissolved and particulate organic matter and particulate sili
 Particulate organic matter dissolves into organic pools that remineralize to
 DIC, ammonium, phosphate and dissolved iron. Particulate silica dissolves to
 silicate. These background rates depend on temperature.
+With oxygen assumed replete, Bact growth requires DOC, DON, DOP and DOFe.
+Bacteria retain 14% of uptake by default and return the remainder as DIC,
+ammonium, phosphate and dissolved iron.
 Local light inhibits both stages of nitrification, ammonium oxidation to
 nitrite and nitrite oxidation to nitrate.
 A fraction of dissolved phosphorus produced by grazing, mortality and particulate

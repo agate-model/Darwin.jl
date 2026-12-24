@@ -157,6 +157,15 @@ function Agate.Parameters.parameter_definitions(::Follett2022)
         diatom_q10=Parameter(exp(10 * 0.0445)),
         dino_q10=Parameter(exp(10 * 0.0513)),
         reference_temperature=Parameter(20.0),
+        # Power laws reproducing the c48–50 overrides in data.traits.
+        # The DOFe coefficient differs slightly from the DOC coefficient times Fe:C.
+        bacterial_maximum_uptake_rate=volume_law(5.4 / day, 0.28),
+        doc_half_saturation=volume_law(9.45, 0.65),
+        don_half_saturation=volume_law(1.26, 0.65),
+        dop_half_saturation=volume_law(0.07875, 0.65),
+        dofe_half_saturation=volume_law(7.876638e-5, 0.65),
+        bacterial_q10=Parameter(exp(10 * 0.0438)),
+        bacterial_respired_fraction=Parameter(1 - 0.14), # DarOne YIELD = 0.14
         feeding_traits...,
         palatability=Parameter(
             DerivedDefault(InteractionMatrix(feeding_preference); deps=keys(feeding_traits))
