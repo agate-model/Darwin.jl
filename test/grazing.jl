@@ -23,18 +23,19 @@ function test_grazing(model, ref, plankton, no_linear_mortality, no_quadratic_mo
     end
 
     @testset "Custom Zoo sizes" begin
-        # Halfway between native specialists in log diameter, plus two generalists.
+        # Compare diets at identical diameters, including the native size of c47.
         diameters = cbrt.(6 .* classes["BIOVOL"] ./ π)
-        sizes = [sqrt(diameters[32] * diameters[33]), diameters[47], 2 * diameters[47]]
+        sizes = [sqrt(diameters[32] * diameters[33]), diameters[47]]
         custom = Darwin.construct(;
-            plankton_pfts=(Zoo=(Zoo=sizes,),),
+            plankton_pfts=(Zoo=(Zoo=sizes, ZooGeneralist=sizes),),
             parameter_overrides=(zoo_quadratic_mortality_rate=0.0,),
         )
         web = interaction_matrix(custom, :palatability)
         pro = only(findall(==(:Pro_1), web.columns))
         preference(zoo) = web.matrix[only(findall(==(zoo), web.rows)), pro]
         @test preference(:Zoo_1) ≈ 0.3^0.25
-        @test preference(:Zoo_2) == preference(:Zoo_3) == 0.1
+        @test iszero(preference(:Zoo_2))
+        @test preference(:ZooGeneralist_1) == preference(:ZooGeneralist_2) == 0.1
     end
 
     # Prescribe PALAT so the one-step checks isolate ingestion and photosynthesis.
@@ -59,6 +60,16 @@ function test_grazing(model, ref, plankton, no_linear_mortality, no_quadratic_mo
     dino = box["dino"]
     production = biogeochemical_diagnostics(grazing, NPP; tracer=:Dino_1_carbon)
     gain = biogeochemical_diagnostics(grazing, GrazingGain; tracer=:Dino_1_carbon)
+    @testset "Minimum palatable biomass" begin
+        # Dino_1 weights Bact_1 by 0.3. Only the second case exceeds phygrazmin.
+        state = initial_state(dino["initial"])
+        auxiliary = (temperature=dino["temperature_C"], PAR=0.0)
+        phygrazmin = 1.2e-8
+        state[indices.Bact_1] = 2 * phygrazmin
+        @test iszero(only(gain(grazing, state; auxiliary)))
+        state[indices.Bact_1] = 5 * phygrazmin
+        @test only(gain(grazing, state; auxiliary)) > 0
+    end
     @testset "Dino mixotrophy: $name" for (name, case) in dino["cases"]
         state = initial_state(dino["initial"])
         state[indices.Bact_2] = case["initial_prey"]

@@ -1,8 +1,7 @@
 using Oceananigans.Units: day, second
 
 @inline function feeding_preference(consumer, prey, traits)
-    generalist =
-        consumer.pft === :Zoo && consumer.diameter >= traits.generalist_minimum_diameter
+    generalist = consumer.pft === :ZooGeneralist
     specificity = generalist ? zero(traits.feeding_specificity) : traits.feeding_specificity
     peak = generalist ? traits.generalist_palatability : traits.maximum_palatability
     protection = if !generalist && prey.pft in (:Cocco, :Diatom)
@@ -99,7 +98,6 @@ function Agate.Parameters.parameter_definitions(::Follett2022)
         feeding_specificity=ConstructionParameter(-log(0.3) / log_volume_step^2),
         maximum_palatability=ConstructionParameter(1.0),
         mineral_protection=ConstructionParameter(0.1),
-        generalist_minimum_diameter=ConstructionParameter(1600.0), # µm
         generalist_palatability=ConstructionParameter(0.1),
         minimum_diameter_ratio=ConstructionParameter(5.0),
         minimum_palatability=ConstructionParameter(0.01),

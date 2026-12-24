@@ -36,6 +36,8 @@ include("phototrophy.jl")
 
     names = ref["groups"]["GRP_NAMES"][classes["GROUP"]]
     ids = Symbol.(names, "_", classes["IGROUP"])
+    # DarOne lists the generalist c47 as the last member of the Zoo group.
+    replace!(ids, :Zoo_16 => :ZooGeneralist_1)
     photo = classes["ISPHOTO"] .== 1
     plankton = (; classes, names, ids, photo)
 

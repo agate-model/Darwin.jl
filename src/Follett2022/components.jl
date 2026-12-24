@@ -63,13 +63,7 @@ function Agate.ModelFamilies.component_definitions(::Follett2022)
                 n=8, min_esd=6.6018723969556, max_esd=103.91234026201, spacing=:log
             ),
         ),
-        Zoo=Plankton(;
-            carbon_only_states...,
-            composition=base_composition,
-            size_structure=(
-                n=16, min_esd=4.4531479670318, max_esd=1635.5624297898, spacing=:log
-            ),
-        ),
+        Zoo=Plankton(; carbon_only_states..., composition=base_composition),
         Bact=Plankton(;
             carbon_only_states...,
             composition=base_composition,
@@ -94,5 +88,15 @@ function Agate.ModelFamilies.component_definitions(::Follett2022)
         POFe=Pool(:iron),
         POSi=Pool(:silicon),
         SiO2=Pool(:silicon),
+    )
+end
+
+function Agate.ModelFamilies.default_plankton_pfts(::Follett2022)
+    # DarOne c32–46 have size-selective diets. Only c47 is a generalist.
+    return (;
+        Zoo=(
+            Zoo=(n=15, min_esd=4.4531479670318, max_esd=1103.2326999429, spacing=:log),
+            ZooGeneralist=[1635.5624297898],
+        ),
     )
 end

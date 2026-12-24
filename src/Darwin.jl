@@ -58,10 +58,10 @@ All 31 phototrophs grow with prognostic chlorophyll. Diazo and Tricho meet their
 nitrogen demand by fixation. The other phototrophs use ammonium, nitrite and
 nitrate. Diatom also requires silicate.
 Dino and Zoo graze according to the total palatable biomass available to
-each consumer. A log-Gaussian size preference reconstructs the DarOne table
-on the default grid. For custom grids we assume Zoo at or above
-`generalist_minimum_diameter` (1600 µm) take all prey at least five times
-smaller with equal preference. Override `palatability` with a consumer-by-prey
+each consumer. The Zoo component contains 15 size-selective `Zoo` classes
+and one `ZooGeneralist` class. Specialists use a log-Gaussian preference.
+Generalists give equal preference to all prey at most one fifth of their
+diameter. Override `palatability` with a consumer-by-prey
 matrix to change the food web. Zero links are omitted during construction.
 Reconstruct the model to activate a previously omitted link.
 Temperature-dependent linear and quadratic mortality act on the biomass
@@ -78,8 +78,10 @@ Degradation and light-driven bleaching return its C, N, P and Fe to the
 dissolved organic pools. This reduction omits calcification.
 Mortality export fractions vary linearly with log volume. For diameters outside
 the reference range, check both export fractions and override them if needed.
-The 16 Zoo quadratic rates are positional. Supply `zoo_quadratic_mortality_rate`
-when changing the Zoo size grid.
+Changing `plankton_pfts=(Zoo=(Zoo=sizes,),)` retains the generalist.
+Use `plankton_pfts=(Zoo=(Zoo=sizes, ZooGeneralist=0),)` to omit it.
+Supply `zoo_quadratic_mortality_rate` when changing the Zoo grid. Its default
+rates are positional, with specialists first and generalists last.
 Supply `temperature` (°C) and local `PAR` (µmol photons m⁻² s⁻¹) as Agate
 auxiliary fields.
 Keywords are forwarded to `Agate.Construction.construct`.
