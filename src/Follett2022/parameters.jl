@@ -28,7 +28,7 @@ end
 function Agate.Parameters.parameter_definitions(::Follett2022)
     function volume_law(prefactor, exponent)
         law = AllometricParam(PowerLaw(); prefactor, exponent)
-        return Parameter(DiameterIndexedVectorDefault(law; default=0))
+        return Parameter(law)
     end
 
     nitrogen_to_carbon = 16 / 120
@@ -83,8 +83,9 @@ function Agate.Parameters.parameter_definitions(::Follett2022)
         bin = (log10(π * diameter^3 / 6) + 1.413) / 0.513
         return coefficients.first_fraction + coefficients.increment * bin
     end
-    export_law = AllometricParam(export_fraction; first_fraction=0.0187, increment=0.0313)
-    mortality_export = DiameterIndexedVectorDefault(export_law; default=0)
+    mortality_export = AllometricParam(
+        export_fraction; first_fraction=0.0187, increment=0.0313
+    )
 
     maximum_quantum_yield = 4e-5 # mmol C per µmol photons
     chlorophyll_specific_absorption = 0.02 # m² per mg Chl, Darwin3 without RADTRANS
@@ -166,6 +167,8 @@ function Agate.Parameters.parameter_definitions(::Follett2022)
         dofe_half_saturation=volume_law(7.876638e-5, 0.65),
         bacterial_q10=Parameter(exp(10 * 0.0438)),
         bacterial_respired_fraction=Parameter(1 - 0.14), # DarOne YIELD = 0.14
+        bacterial_oxygen_yield=Parameter(106 / 467), # mmol C per mmol O₂
+        oxygen_uptake_coefficient=Parameter(290.82 / day),
         feeding_traits...,
         palatability=Parameter(
             DerivedDefault(InteractionMatrix(feeding_preference); deps=keys(feeding_traits))

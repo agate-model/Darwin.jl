@@ -1,14 +1,17 @@
 step_seconds = 10800.0
 reaction_par_uEin_m2_s = 0.0
 
-# One oxic step with c48–50 and background turnover. Concentrations in
+# One step with c48–50 and background turnover. Concentrations in
 # mmol element m⁻³. Unlisted pools in Darwin.jl start at zero.
-# At 10 °C the named substrate is at the c48 half-saturation. The other
-# three are at ten times their c50 half-saturations.
+# The DOC, DON, DOP and DOFe cases use the c48 half-saturation for the
+# named substrate and ten times the c50 half-saturation for the others.
+# O2 is prescribed at the start of the step. Its budget is excluded.
+# At 0.001 mmol O₂ m⁻³ all three classes are oxygen limited at both
+# temperatures. At 0.002 and 20 °C only c48 and c49 are oxygen limited.
 
 [cases.mixed]
 temperature_C = 20.0
-initial = { DIC = 2000.0, DOC = 2.0, DON = 0.25, DOP = 0.03, DOFe = 1e-05, Bact_1 = 0.1, Bact_2 = 0.2, Bact_3 = 0.3 }
+initial = { O2 = 200.0, DIC = 2000.0, DOC = 2.0, DON = 0.25, DOP = 0.03, DOFe = 1e-05, Bact_1 = 0.1, Bact_2 = 0.2, Bact_3 = 0.3 }
 
 [cases.mixed.final]
 DIC = 2000.0594354433601
@@ -25,7 +28,7 @@ Bact_3 = 0.3040804550617242
 
 [cases.DOC]
 temperature_C = 10.0
-initial = { DIC = 2000.0, DOC = 1.140202026399362, DON = 7.0602575698043255, DOP = 0.44126609811277034, DOFe = 0.00044135788146117783, Bact_1 = 0.1, Bact_2 = 0.2, Bact_3 = 0.3 }
+initial = { O2 = 200.0, DIC = 2000.0, DOC = 1.140202026399362, DON = 7.0602575698043255, DOP = 0.44126609811277034, DOFe = 0.00044135788146117783, Bact_1 = 0.1, Bact_2 = 0.2, Bact_3 = 0.3 }
 
 [cases.DOC.final]
 DIC = 2000.0367368550637
@@ -42,7 +45,7 @@ Bact_3 = 0.3025256819827958
 
 [cases.DON]
 temperature_C = 10.0
-initial = { DIC = 2000.0, DOC = 52.95193177353244, DON = 0.15202693685324825, DOP = 0.44126609811277034, DOFe = 0.00044135788146117783, Bact_1 = 0.1, Bact_2 = 0.2, Bact_3 = 0.3 }
+initial = { O2 = 200.0, DIC = 2000.0, DOC = 52.95193177353244, DON = 0.15202693685324825, DOP = 0.44126609811277034, DOFe = 0.00044135788146117783, Bact_1 = 0.1, Bact_2 = 0.2, Bact_3 = 0.3 }
 
 [cases.DON.final]
 DIC = 2000.0547919953963
@@ -59,7 +62,7 @@ Bact_3 = 0.3025256819827958
 
 [cases.DOP]
 temperature_C = 10.0
-initial = { DIC = 2000.0, DOC = 52.95193177353244, DON = 7.0602575698043255, DOP = 0.009501683553328016, DOFe = 0.00044135788146117783, Bact_1 = 0.1, Bact_2 = 0.2, Bact_3 = 0.3 }
+initial = { O2 = 200.0, DIC = 2000.0, DOC = 52.95193177353244, DON = 7.0602575698043255, DOP = 0.009501683553328016, DOFe = 0.00044135788146117783, Bact_1 = 0.1, Bact_2 = 0.2, Bact_3 = 0.3 }
 
 [cases.DOP.final]
 DIC = 2000.0547919953963
@@ -76,7 +79,7 @@ Bact_3 = 0.3025256819827958
 
 [cases.DOFe]
 temperature_C = 10.0
-initial = { DIC = 2000.0, DOC = 52.95193177353244, DON = 7.0602575698043255, DOP = 0.44126609811277034, DOFe = 9.503659903507109e-06, Bact_1 = 0.1, Bact_2 = 0.2, Bact_3 = 0.3 }
+initial = { O2 = 200.0, DIC = 2000.0, DOC = 52.95193177353244, DON = 7.0602575698043255, DOP = 0.44126609811277034, DOFe = 9.503659903507109e-06, Bact_1 = 0.1, Bact_2 = 0.2, Bact_3 = 0.3 }
 
 [cases.DOFe.final]
 DIC = 2000.0547919953963
@@ -90,3 +93,71 @@ DOFe = 9.148220954620234e-06
 Bact_1 = 0.10122614217181843
 Bact_2 = 0.2021639120028929
 Bact_3 = 0.3025256819827958
+
+[cases.anoxic]
+temperature_C = 20.0
+initial = { O2 = 0.0, DIC = 2000.0, DOC = 2.0, DON = 0.25, DOP = 0.03, DOFe = 1e-05, Bact_1 = 0.1, Bact_2 = 0.2, Bact_3 = 0.3 }
+
+[cases.anoxic.final]
+DIC = 2000.00108
+NH4 = 0.000135
+PO4 = 1.6199999999999997e-05
+FeT = 5.3999999999999996e-09
+DOC = 1.99892
+DON = 0.249865
+DOP = 0.029983799999999998
+DOFe = 9.9946e-06
+Bact_1 = 0.1
+Bact_2 = 0.2
+Bact_3 = 0.3
+
+[cases.oxygen_cold]
+temperature_C = 10.0
+initial = { O2 = 0.001, DIC = 2000.0, DOC = 2.0, DON = 0.25, DOP = 0.03, DOFe = 1e-05, Bact_1 = 0.1, Bact_2 = 0.2, Bact_3 = 0.3 }
+
+[cases.oxygen_cold.final]
+DIC = 2000.0311089484806
+NH4 = 0.004142051865359948
+PO4 = 0.00026388758297442647
+FeT = 2.569180645195677e-07
+DOC = 1.9639402613695647
+DON = 0.245197842781321
+DOP = 0.02969485583244313
+DOFe = 9.701825350897992e-06
+Bact_1 = 0.10082513169164883
+Bact_2 = 0.20165026338329767
+Bact_3 = 0.3024753950749465
+
+[cases.oxygen_warm]
+temperature_C = 30.0
+initial = { O2 = 0.001, DIC = 2000.0, DOC = 2.0, DON = 0.25, DOP = 0.03, DOFe = 1e-05, Bact_1 = 0.1, Bact_2 = 0.2, Bact_3 = 0.3 }
+
+[cases.oxygen_warm.final]
+DIC = 2000.0320855699351
+NH4 = 0.004264129547175846
+PO4 = 0.00027853690479233433
+FeT = 2.6180117179220365e-07
+DOC = 1.9629636399150374
+DON = 0.2450757650995051
+DOP = 0.029680206510625223
+DOFe = 9.696942243625356e-06
+Bact_1 = 0.10082513169164883
+Bact_2 = 0.20165026338329767
+Bact_3 = 0.3024753950749465
+
+[cases.oxygen_partial]
+temperature_C = 20.0
+initial = { O2 = 0.002, DIC = 2000.0, DOC = 2.0, DON = 0.25, DOP = 0.03, DOFe = 1e-05, Bact_1 = 0.1, Bact_2 = 0.2, Bact_3 = 0.3 }
+
+[cases.oxygen_partial.final]
+DIC = 2000.0565576491572
+NH4 = 0.007532019887610252
+PO4 = 0.00047851374297564077
+FeT = 4.6771374297564073e-07
+DOC = 1.934411105631306
+DON = 0.24126381408417413
+DOP = 0.02944622588026088
+DOFe = 9.457025880260884e-06
+Bact_1 = 0.10165026338329765
+Bact_2 = 0.2033005267665953
+Bact_3 = 0.3040804550617242

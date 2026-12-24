@@ -1,6 +1,6 @@
-reference_sha256 = "19d3249df53ab043c620a4226811643d5b220e8609b6561b629ded7e71cc2567"
+reference_sha256 = "9848a0f14d399f7655711211000f63a192d92365d30c2a60a51e34ab551f5716"
 base_reference_sha256 = "73ef753e2d17f0f38a7b01452bc2e0edb2e344e96b879c9ffbe57bda0d596b1b"
-executable_sha256 = "252e5583b15db0cf7967a109c48379de8b7347dc47d29da547115ec4fada6a08"
+executable_sha256 = "b37e2efb6b52d812707a14264390bb7e2dcdff323401f8ede79ddc95832f622f"
 darwin_params_sha256 = "7d583b6a3596403b48ca9c8e4011ba95b4763271d392344a5314215ee37ce1e1"
 darwin_traits_sha256 = "452414fa08746d079632b57d2d985cd267bccb0a98ac2eb81af82152a9f96a5b"
 
@@ -19,7 +19,6 @@ alpfe = 0.0
 fracCDOM = 0.02
 zero_traits = ["MORT", "MORT2", "GRAZEMAX", "BIOSINK", "ACCLIMTIMESCL", "R_PICPOC"]
 ALK = 2300.0
-O2 = 200.0
 
 [build_sha256]
 "darwin_plankton.f" = "7bc43c0f3e25b4e9584e2b1d104075e7fcb9840338afc96c41cb310b3e718f41"
@@ -55,3 +54,23 @@ data_ptracers_sha256 = "e610a3fce395ac585d45cad2c02912dff73179716e3d46b7beb6b82c
 tRef = 10.0
 data_sha256 = "e25e75e4c5ab8370d92e82714b62c47a74ca27ba65c1137649e2a2dbca0251c5"
 data_ptracers_sha256 = "636b51b9ef5a5c748b0d8f2c5be3fc82f08030fab7d05328c4d4ee8852f9d930"
+
+[cases.anoxic]
+tRef = 20.0
+data_sha256 = "1997ebf764a23eb59e83974bbc10705eb3f94709144132cbb08faff5bfe26d20"
+data_ptracers_sha256 = "b5093f3abcb7f614ce4c19382e7c841f8add3d81854e12c643d62fb8bb5df156"
+
+[cases.oxygen_cold]
+tRef = 10.0
+data_sha256 = "e25e75e4c5ab8370d92e82714b62c47a74ca27ba65c1137649e2a2dbca0251c5"
+data_ptracers_sha256 = "6714c27b57f47cf5a9362f8450fdab51cf38dc137781557796f9f8e74c2b08e9"
+
+[cases.oxygen_warm]
+tRef = 30.0
+data_sha256 = "f16f94f5d5beea079a7b7e0249749641fc2201ff62393da53447328f9667b8f0"
+data_ptracers_sha256 = "6714c27b57f47cf5a9362f8450fdab51cf38dc137781557796f9f8e74c2b08e9"
+
+[cases.oxygen_partial]
+tRef = 20.0
+data_sha256 = "1997ebf764a23eb59e83974bbc10705eb3f94709144132cbb08faff5bfe26d20"
+data_ptracers_sha256 = "e60579ded7c8e99eb2a0cd5730721abe004cc21c0f23e00042cd92ddf1451923"

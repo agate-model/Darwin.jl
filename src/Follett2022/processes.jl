@@ -58,6 +58,15 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
     temperature(q10, axis=:plankton) = Temperature(
         Q10(axis); bindings=(; q10, reference_temperature=:reference_temperature)
     )
+    bacterial_oxygen_limit = GrowthRateLimit(
+        Linear();
+        resource=:O2,
+        rate_basis=:retained,
+        bindings=(
+            uptake_coefficient=:oxygen_uptake_coefficient,
+            resource_yield=:bacterial_oxygen_yield,
+        ),
+    )
 
     function mixed_din_growth(
         plankton; maximum_rate, q10, ammonium, nitrate, phosphate, iron
@@ -156,7 +165,7 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
     function mortality(formulation, fraction; phototroph, zoo, bacteria)
         rates = mortality_parameters(phototroph, zoo, bacteria)
         return Mortality(
-            ThresholdMortality(formulation);
+            formulation;
             plankton=keys(rates),
             factors=(temperature=temperature(:mortality_q10),),
             bindings=(; rate=rates, minimum_biomass),
@@ -177,13 +186,7 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
         bindings=(light_threshold=:nitrification_light_threshold,),
     )
     turnover(source, destination, rate; factors=(temperature=recycling_temperature,)) =
-        Remineralization(
-            LinearRemineralization();
-            sources=source,
-            destination,
-            factors,
-            bindings=(; rate),
-        )
+        Remineralization(Linear(); sources=source, destination, factors, bindings=(; rate))
 
     return (
         pro_syn_growth=mixed_din_growth(
@@ -255,6 +258,7 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
             factors=(
                 nutrients=bacterial_substrates, temperature=temperature(:bacterial_q10)
             ),
+            rate_limit=bacterial_oxygen_limit,
             bindings=(
                 maximum_rate=:bacterial_maximum_uptake_rate,
                 product_fraction=:bacterial_respired_fraction,
@@ -266,14 +270,14 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
         dino_grazing=grazing(:Dino, :dino_maximum_grazing_rate),
         zoo_grazing=grazing(:Zoo, :zoo_maximum_grazing_rate),
         linear_mortality=mortality(
-            LinearMortality(),
+            Linear(),
             :linear_mortality_export_fraction;
             phototroph=:phototroph_linear_mortality_rate,
             zoo=:heterotroph_linear_mortality_rate,
             bacteria=:heterotroph_linear_mortality_rate,
         ),
         quadratic_mortality=mortality(
-            QuadraticMortality(),
+            Quadratic(),
             :quadratic_mortality_export_fraction;
             phototroph=:quadratic_mortality_rate,
             zoo=:zoo_quadratic_mortality_rate,

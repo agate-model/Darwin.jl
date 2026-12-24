@@ -8,12 +8,7 @@ using Agate.Components: Plankton, Pool
 using Agate.Library.Allometry:
     AllometricParam, PowerLaw, allometric_palatability_log_gaussian
 using Agate.ModelFamilies: AbstractModelFamily
-using Agate.Parameters:
-    ConstructionParameter,
-    DerivedDefault,
-    DiameterIndexedVectorDefault,
-    InteractionMatrix,
-    Parameter
+using Agate.Parameters: ConstructionParameter, DerivedDefault, InteractionMatrix, Parameter
 using Agate.Processes:
     CappedSum,
     Consumption,
@@ -21,11 +16,11 @@ using Agate.Processes:
     ExternalSource,
     Geider,
     Growth,
+    GrowthRateLimit,
     Liebig,
     Light,
+    Linear,
     LinearInhibition,
-    LinearMortality,
-    LinearRemineralization,
     LinearSaturation,
     Monod,
     Mortality,
@@ -35,10 +30,9 @@ using Agate.Processes:
     PreferentialGrazing,
     Products,
     Q10,
-    QuadraticMortality,
+    Quadratic,
     Remineralization,
     Temperature,
-    ThresholdMortality,
     Wroblewski1977
 
 struct Follett2022 <: AbstractModelFamily end
@@ -70,7 +64,9 @@ Mortality supplies dissolved and particulate organic matter and particulate sili
 Particulate organic matter dissolves into organic pools that remineralize to
 DIC, ammonium, phosphate and dissolved iron. Particulate silica dissolves to
 silicate. These background rates depend on temperature.
-With oxygen assumed replete, Bact growth requires DOC, DON, DOP and DOFe.
+Bact growth requires DOC, DON, DOP and DOFe. Initialise the `O2` tracer
+(mmol O₂ m⁻³) to set an independent limit on bacterial production.
+Oxygen has no biological tendency in this reduction.
 Bacteria retain 14% of uptake by default and return the remainder as DIC,
 ammonium, phosphate and dissolved iron.
 Local light inhibits both stages of nitrification, ammonium oxidation to
