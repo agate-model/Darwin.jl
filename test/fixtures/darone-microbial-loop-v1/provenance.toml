@@ -1,0 +1,37 @@
+reference_sha256 = "d1c9009bd88920f11c368048215555c3df6c2e28449da042fa31d49412d214d8"
+base_reference_sha256 = "9848a0f14d399f7655711211000f63a192d92365d30c2a60a51e34ab551f5716"
+executable_sha256 = "b7c83e35efa4f2a1de12df8dc83e7f902501d47895d9e5ce4a998f2a5723100b"
+darwin_params_sha256 = "6f2f96562dcf67adbadf666b17716085ac59aa49e3e924cf2e257adde1027e48"
+darwin_traits_sha256 = "b92371fa28872072091e66eb50c483e7d425d1352852c1bae25490bd229a9c42"
+
+# Start from the scalar-light cycling build in darone-bacteria-v1.
+# In darwin_plankton.F change only the final DarOne O2 mask from 1 to 0.
+# Restore stock data.traits for mortality and grazing. Keep background turnover.
+# Initialise data.ptracers from [initial] plus ALK. Write double-precision
+# snapshots every 10,800 s from zero through day seven (streams 1, 2, 4, 7, 10, 11).
+# Stream 11 records C_DIN, C_NO3, C_NO2, C_NH4, HP0048, HP0049, HP0050 and rDIC_DOC.
+[experiment]
+DarOne = "0.2.1"
+build = "scalar-light"
+nenditer = 57
+tRef = 20.0
+darwin_chlInitBalanced = false
+diaz_ini_fac = 1.0
+PARconst = 50.0
+windconst = 0.0
+alpfe = 0.0
+fracCDOM = 0.02
+ALK = 2300.0
+useMNC = false
+
+[build_sha256]
+"darwin_plankton.f" = "72672aaab23dc221d95c1cf4c834c7acdc667b11b4790bb1ad260bcfcf79f9ed"
+"darwin_light.f" = "6eb0ebd69869b3b3466ace11bb88456dee1bd0b185665218b7efd2ba421e1f4c"
+"darwin_check.f" = "359b75b4c691841606524d6f49213d6ee44d840280d160b0e8afc1e27c8d19b4"
+
+[changed_input_sha256]
+"data" = "3a4405dee95c84f64f78bbbb528e9495f1388e56363b146a18efdbeb897a8d2c"
+"data.darwin" = "3a285704aa6633c89ab45a6a116ebfcafcaecab0f9f5b3674107d62d6d07ad22"
+"data.diagnostics" = "c3e83c87798935d933aec4f16aa6cb87f5f3d3dfa8db3f6b8cf2bb2ed5b1aa42"
+"data.pkg" = "eb61e94eb65f8462fc8c765354cb7db77ea6075b16832009ea00b1b60fa5e1ec"
+"data.ptracers" = "d05435821dfb1522355ca66cde3f1b6aa7ee698e697221a2b41a2fec2d371b24"

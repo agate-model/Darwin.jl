@@ -72,6 +72,7 @@ function Agate.ModelFamilies.component_definitions(::Follett2022)
             ),
         ),
         DIC=Pool(:carbon),
+        O2=Pool(:oxygen),
         NH4=Pool(:nitrogen),
         NO2=Pool(:nitrogen),
         NO3=Pool(:nitrogen),

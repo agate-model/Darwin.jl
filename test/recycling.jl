@@ -19,6 +19,40 @@ function test_recycling(model)
     end
 end
 
+function test_bacteria(model)
+    box = load_fixture(joinpath(@__DIR__, "fixtures", "darone-bacteria-v1"))
+    @testset "Bacterial growth: $name" for (name, case) in box["cases"]
+        test_pool_transfer(model, case, box["step_seconds"], box["reaction_par_uEin_m2_s"])
+    end
+end
+
+function test_microbial_loop(model)
+    history = load_fixture(joinpath(@__DIR__, "fixtures", "darone-microbial-loop-v1"))
+    indices = tracer_indices(model)
+    state = zeros(length(indices))
+    for (name, value) in history["initial"]
+        state[indices[Symbol(name)]] = value
+    end
+
+    # Replay DarOne's local light. Only oxygen is held fixed in this community.
+    step = history["step_seconds"]
+    par = history["reaction_par_uEin_m2_s"]
+    auxiliary = (temperature=history["temperature_C"], PAR=t -> par[1 + Int(t / step)])
+    run = ode_problem(model, state, length(par) * step; auxiliary)
+    tendency = similar(state)
+    checkpoints = history["checkpoint_steps"]
+    @testset "Microbial loop at step $n" for (j, n) in enumerate(checkpoints)
+        previous = j == 1 ? 0 : checkpoints[j - 1]
+        for i in previous:(n - 1)
+            run.f(tendency, state, run.p, i * step)
+            state .+= step .* tendency
+        end
+        for (name, concentrations) in history["state"]
+            @test state[indices[Symbol(name)]] ≈ concentrations[j] rtol = 1e-12
+        end
+    end
+end
+
 function test_pool_transfer(model, case, step, par)
     indices = tracer_indices(model)
     initial = zeros(length(indices))
