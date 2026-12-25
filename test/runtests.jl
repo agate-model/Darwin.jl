@@ -67,4 +67,5 @@ include("phototrophy.jl")
     test_phototrophy(growth_model, plankton, picoeuk)
     test_bacteria(growth_model)
     test_microbial_loop(model)
+    test_iron(model)
 end

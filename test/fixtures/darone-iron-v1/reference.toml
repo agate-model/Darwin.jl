@@ -1,0 +1,95 @@
+# One three-hour reaction with c14 (Tricho_1). Unlisted tracers start at zero.
+# Concentrations in mmol element m⁻³, pigment in mg Chl m⁻³.
+temperature_C = 20.0
+step_seconds = 10800.0
+reaction_par_uEin_m2_s = 49.000132658738025
+
+[initial]
+DIC = 2000.0
+PO4 = 1.0
+O2 = 200.0
+Tricho_1_carbon = 0.1
+Tricho_1_chlorophyll = 0.01
+
+# FeT, POC and DOFe are initial concentrations. Bound and free Fe are
+# measured before limiting free Fe. Growth sees the adjusted total FeT.
+# Uptake, regeneration and scavenging are positive rates (mmol Fe m⁻³ s⁻¹).
+# Compare FeT before and after each cap to isolate the two discrete losses.
+
+[cases.depleted]
+FeT = 1e-05
+POC = 1.0
+DOFe = 0.0
+bound_iron = 9.949751281340506e-06
+free_iron = 5.0248718659494636e-08
+reaction_FeT = 1e-05
+uptake = 3.2791048767320694e-12
+regeneration = 0.0
+scavenging = 9.189001791889765e-15
+before_final_cap = 9.964486426111943e-06
+final_FeT = 9.964486426111943e-06
+
+[cases.clear]
+FeT = 0.001
+POC = 0.0
+DOFe = 0.0
+bound_iron = 0.0009317451415095755
+free_iron = 6.825485849042449e-05
+reaction_FeT = 0.001
+uptake = 8.59182047068593e-12
+regeneration = 0.0
+scavenging = 0.0
+before_final_cap = 0.0009999072083389166
+final_FeT = 0.0009999072083389166
+
+[cases.transition]
+FeT = 0.001
+POC = 1.0
+DOFe = 0.0
+bound_iron = 0.0009317451415095755
+free_iron = 6.825485849042449e-05
+reaction_FeT = 0.001
+uptake = 8.59182047068593e-12
+regeneration = 0.0
+scavenging = 1.2481791251709518e-11
+before_final_cap = 0.000999772404993398
+final_FeT = 0.000999772404993398
+
+[cases.particles]
+FeT = 0.001
+POC = 8.0
+DOFe = 0.0
+bound_iron = 0.0009317451415095755
+free_iron = 6.825485849042449e-05
+reaction_FeT = 0.001
+uptake = 8.59182047068593e-12
+regeneration = 0.0
+scavenging = 4.169357234851729e-11
+before_final_cap = 0.0009994569177575526
+final_FeT = 0.0009994569177575526
+
+[cases.crossing]
+FeT = 0.00105235
+POC = 1.0
+DOFe = 0.001
+bound_iron = 0.0009523712935041816
+free_iron = 9.997870649581847e-05
+reaction_FeT = 0.00105235
+uptake = 8.59732993700154e-12
+regeneration = 5e-11
+scavenging = 1.8283143086023845e-11
+before_final_cap = 0.0010525996908913515
+final_FeT = 0.0010524491342656559
+
+[cases.excess]
+FeT = 0.002
+POC = 1.0
+DOFe = 0.0
+bound_iron = 0.0009950492634747685
+free_iron = 0.0010049507365252315
+reaction_FeT = 0.0010950492634747685
+uptake = 8.60143698528535e-12
+regeneration = 0.0
+scavenging = 1.8287037037020004e-11
+before_final_cap = 0.0010947588679553275
+final_FeT = 0.001063346446429954

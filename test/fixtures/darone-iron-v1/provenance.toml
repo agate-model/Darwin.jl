@@ -1,0 +1,50 @@
+reference_sha256 = "d36d54843102e47a47de460e0871e3e9f63286df5fbe3bb4bbce9ddf9ad1fce1"
+base_reference_sha256 = "d1c9009bd88920f11c368048215555c3df6c2e28449da042fa31d49412d214d8"
+executable_sha256 = "3dd9ef2b73cb49cbcfbb71720581b0c212d93f5579e82856c10fa3535656fe47"
+darwin_params_sha256 = "0b4feafec2682a8dbc12ffe7886941debd6485b432e9756d8f5e726ced15cc42"
+darwin_traits_sha256 = "b92371fa28872072091e66eb50c483e7d425d1352852c1bae25490bd229a9c42"
+
+# Match the local iron switches and parameters in beta/code_31+16+3 and
+# beta/run33_5 at barbara42/darwin-single-box@3598b7b693dee84d3ddb1d2c5efdd8bb32a088e4.
+# Start from darone-microbial-loop-v1, enable DARWIN_MINFE in DARWIN_OPTIONS.h
+# and set scav_rat to 0.2. Keep deposition, sediment supply and sinking off.
+# Initialise only [initial], the case inputs and ALK. Use the first reaction.
+# Stream 11 (iron) contains C_Fe, S_Fe, freeFeLs, gECO06, gECO15 and Nfix.
+[experiment]
+DarOne = "0.2.1"
+build = "scalar-light"
+nenditer = 2
+PARconst = 50.0
+ALK = 2300.0
+ligand_tot = 0.001
+ligand_stab = 2e5
+freefemax = 0.0001
+scav_rat = 0.2
+scav_inter = 9.14351851851e-7
+scav_exp = 0.58
+
+# Diagnose uptake from C_Fe. S_Fe in a matched scav_rat=0 run isolates
+# DOFe regeneration. The decrease in S_Fe with scavenging on is the loss.
+# Read final FeT from TRAC06 after 10,800 s. In a separate trace build,
+# record FeT, FeL and freeFe before the MIN in each darwin_fe_chem.F call
+# and FeT after the update. The stock freeFeLs diagnostic reports zero in
+# this box even when FeT changes at the cap. Use the two measured FeT drops.
+# The hashes below refer to the untraced chemistry.
+[build_sha256]
+"darwin_fe_chem.f" = "dc49ae14e93d3036da9ca5039893a0a2e188697aed2586dad84811e2f325bc09"
+"darwin_forcing.f" = "a29ac1e849bf46bf4e1dc759aa66d1d4a48eb0a661ca698c6f470991c41561d6"
+"darwin_plankton.f" = "72672aaab23dc221d95c1cf4c834c7acdc667b11b4790bb1ad260bcfcf79f9ed"
+"darwin_light.f" = "6eb0ebd69869b3b3466ace11bb88456dee1bd0b185665218b7efd2ba421e1f4c"
+
+[changed_input_sha256]
+"data" = "1997ebf764a23eb59e83974bbc10705eb3f94709144132cbb08faff5bfe26d20"
+"data.darwin" = "203cfb1cc92489855d0b1c54bc791462eec2147e79a01f0b0896232c74c0dbbe"
+"data.diagnostics" = "9127d8bc389eb03077a29de5893d9a9aa01b379a9c29cb9a5d165c37c876d8cf"
+
+[data_ptracers_sha256]
+depleted = "9356910ff70aa94f88787e1c28414e72e6fb3c483fdce3fdf0e87e7e1ce5f113"
+clear = "70575b46501182b23014d6b8cfcd3f1674dca8845e53943d8203f0118f8e629e"
+transition = "54b3795020362094b0dd7e6a2dbe199c385b000544e2b64dd2b1ac36e945185e"
+particles = "15d29b010fbb826b8d5e0e5432989203f1f8f6245cbbecdf717f0c29530d75f1"
+crossing = "83a25d3fb17d006d273e2e526787198f47e5d74e0297cbe1295c05545cdba043"
+excess = "9f8a0c8d9b2e246804261382e3d5e7bb77e6aa37967428035e5a71ae27b50a67"
