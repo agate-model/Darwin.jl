@@ -5,6 +5,9 @@ using Agate.Introspection:
 using Agate.ModelFamilies: component_definitions
 using Agate.Runtime: ode_problem
 using Darwin
+using Oceananigans: Bounded, Flat, RectilinearGrid
+using Oceananigans.Biogeochemistry: biogeochemical_drift_velocity
+using Oceananigans.Units: day
 using Test
 
 include(joinpath(@__DIR__, "..", "validation", "darone", "tracers.jl"))

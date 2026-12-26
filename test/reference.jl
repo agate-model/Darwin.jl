@@ -40,9 +40,10 @@ end
 function test_reference(model, ref, plankton, picoeuk)
     (; classes, names, ids, photo) = plankton
     feeding = ref["feeding"]
+    grid = RectilinearGrid(; size=4, z=(-4, 0), topology=(Flat, Flat, Bounded))
+    named = Darwin.construct(:Follett2022; grid)
 
     @testset "Agate plankton" begin
-        named = Darwin.construct(:Follett2022)
         @test pfts(named) == pfts(model)
         @test named.parameters == model.parameters
         @test_throws ArgumentError Darwin.construct(:Unknown)
@@ -78,6 +79,23 @@ function test_reference(model, ref, plankton, picoeuk)
                 end
             end
         end
+    end
+
+    @testset "Follett2022 sinking speeds" begin
+        # run33_5 uses different sinking coefficients from the DarOne box.
+        # Compare the downward speed in m day⁻¹ at the open bottom face.
+        speed(tracer) = -day * biogeochemical_drift_velocity(named, Val(tracer)).w[1, 1, 1]
+        volume = classes["BIOVOL"]
+        diameter = cbrt.(6 .* volume[photo] ./ π)
+        carbon = speed.(Symbol.(ids[photo], "_carbon"))
+        @test all(isapprox.(carbon, 0.05 .* diameter .^ 0.85; rtol=1e-12))
+        @test speed.(Symbol.(ids[photo], "_chlorophyll")) == carbon
+        @test all(iszero, speed.(ids[names .== "Zoo"]))
+        bacteria = names .== "Bact"
+        @test speed.(ids[bacteria]) ≈ 0.028 .* volume[bacteria] .^ 0.39 rtol = 1e-12
+        @test all(==(10), speed.((:POC, :PON, :POP, :POFe, :POSi)))
+        @test iszero(speed(:FeT))
+        @test iszero(biogeochemical_drift_velocity(model, Val(:POC)).w[1, 1, 1])
     end
 
     palat = feeding["PALAT"]

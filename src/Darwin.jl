@@ -4,10 +4,13 @@ A Julia implementation of the Darwin3 ecosystem model built with Agate.jl.
 module Darwin
 
 import Agate
-using Agate.Components: Plankton, Pool
+using Agate.Components: Plankton, Pool, component_diameters, component_state_tracers
 using Agate.Library.Allometry:
-    AllometricParam, PowerLaw, allometric_palatability_log_gaussian
-using Agate.ModelFamilies: AbstractModelFamily
+    AllometricParam,
+    PowerLaw,
+    allometric_palatability_log_gaussian,
+    allometric_scaling_power
+using Agate.ModelFamilies: AbstractModelFamily, component_definitions, default_plankton_pfts
 using Agate.Parameters: ConstructionParameter, DerivedDefault, InteractionMatrix, Parameter
 using Agate.Processes:
     CappedSum,
@@ -36,6 +39,7 @@ using Agate.Processes:
     Remineralization,
     Temperature,
     Wroblewski1977
+using Oceananigans.Grids: Flat, topology
 
 struct Follett2022 <: AbstractModelFamily end
 
@@ -90,14 +94,31 @@ Supply `zoo_quadratic_mortality_rate` when changing the Zoo grid. Its default
 rates are positional, with specialists first and generalists last.
 Supply `temperature` (°C) and local `PAR` (µmol photons m⁻² s⁻¹) as Agate
 auxiliary fields.
-Keywords are forwarded to `Agate.Construction.construct`.
+
+On a grid with a vertical dimension, phototroph carbon and chlorophyll sink
+together. Bacteria also sink according to size. Zoo remains suspended.
+POC, PON, POP, POFe and POSi sink at 10 m day⁻¹. Boxes omit sinking by default.
+Pass `sinking_tracers=nothing` to disable sinking or a named tuple of tracer
+speeds in m s⁻¹ to replace the full set. Set `open_bottom=false` to taper
+the velocities to zero at the seafloor. Other keywords are forwarded to
+`Agate.Construction.construct`.
 """
-function construct(variant::Symbol=:Follett2022; kwargs...)
-    return Agate.Construction.construct(Follett2022(), variant; kwargs...)
+function construct(
+    variant::Symbol=:Follett2022;
+    grid=nothing,
+    plankton_pfts=(;),
+    scalar_type=nothing,
+    sinking_tracers=sinking_speeds(grid, plankton_pfts, scalar_type),
+    kwargs...,
+)
+    return Agate.Construction.construct(
+        Follett2022(), variant; grid, plankton_pfts, scalar_type, sinking_tracers, kwargs...
+    )
 end
 
 include("Follett2022/components.jl")
 include("Follett2022/processes.jl")
 include("Follett2022/parameters.jl")
+include("Follett2022/sinking.jl")
 
 end
