@@ -1,0 +1,68 @@
+reference_sha256 = "122ed986c10e8be5282019421379f0a85e729177eadf6db2112bb72af0285a06"
+base_reference_sha256 = "d1c9009bd88920f11c368048215555c3df6c2e28449da042fa31d49412d214d8"
+executable_sha256 = "669ea6c3a6c85c9a34edc8c575084ec14228b460841757423e62a6c51853d7c2"
+trace_executable_sha256 = "f95a5a99ad2abc6f7cf78f918719fc1e78582abf58349cab583de903b1f0a9a9"
+darwin_params_sha256 = "0b4feafec2682a8dbc12ffe7886941debd6485b432e9756d8f5e726ced15cc42"
+darwin_traits_sha256 = "b92371fa28872072091e66eb50c483e7d425d1352852c1bae25490bd229a9c42"
+
+# Start from darone-microbial-loop-v1. Keep only O2 fixed in the nutrient mask.
+# Use the particle scavenging parameters from beta/run33_5 at
+# barbara42/darwin-single-box@3598b7b693dee84d3ddb1d2c5efdd8bb32a088e4.
+# The archived experiment additionally caps free iron. Here the stock DarOne
+# DARWIN_MINFE setting leaves FeT unchanged by ligand equilibrium.
+[experiment]
+DarOne = "0.2.1"
+DARWIN_REV = "a3709ed096ea1309c32ee3385d71f19e6368f990"
+DARONE_CONFIG_REV = "4629088e1c0ea752ca820ae655a04588c25d0d50"
+build = "scalar-light"
+compiler = "GNU Fortran 14.2.0"
+flags = "-fallow-argument-mismatch -fconvert=big-endian -fimplicit-none -mcmodel=medium -O3 -funroll-loops"
+DARWIN_MINFE = false
+DARWIN_PART_SCAV = true
+DARWIN_PART_SCAV_POP = false
+nenditer = 2
+darwin_chlInitBalanced = false
+diaz_ini_fac = 1.0
+PARconst = 50.0
+windconst = 0.0
+alpfe = 0.0
+fesedflux_pcm = 0.0
+ALK = 2300.0
+ligand_tot = 0.001
+ligand_stab = 2e5
+scav_rat = 0.2
+scav_inter = 9.14351851851e-7
+scav_exp = 0.58
+useMNC = false
+
+# Initialise [initial], the case inputs and ALK. All other tracers start at zero.
+# Read double-precision snapshots at 0 and 10800 s. Stream 11 (iron) contains
+# C_Fe, S_Fe, freeFeLs, gECO06, gECO15 and Nfix. Use C_Fe at 0 s for uptake,
+# control S_Fe for regeneration and control minus active S_Fe for scavenging.
+# Read final FeT from TRAC06. A second build prints FeT, FeL and freeFe just
+# after equilibrium. Its tracer and diagnostic snapshots match byte for byte.
+[control]
+scav_rat = 0.0
+data_darwin_sha256 = "d76b231c4c37f242d818a99d507556ba1b051e9af8228de8e7f1f48214d8f7ae"
+
+[build_sha256]
+"darwin_fe_chem.f" = "3820f5fee52fa170b2c7b6a70e8ad8d8422f7e17229969f682d1abbfc682f243"
+"darwin_fe_trace.f" = "d39a7693632c6aa3c53ec98042bc1cab9b461bf6c3866cd639ada9aab580dc60"
+"darwin_forcing.f" = "3d8e881b3784113c36162ac5aad48d19b6369ac8c1f6bb8b4209933387525e34"
+"darwin_plankton.f" = "72672aaab23dc221d95c1cf4c834c7acdc667b11b4790bb1ad260bcfcf79f9ed"
+"darwin_light.f" = "6eb0ebd69869b3b3466ace11bb88456dee1bd0b185665218b7efd2ba421e1f4c"
+"darwin_check.f" = "359b75b4c691841606524d6f49213d6ee44d840280d160b0e8afc1e27c8d19b4"
+
+[changed_input_sha256]
+"data" = "1997ebf764a23eb59e83974bbc10705eb3f94709144132cbb08faff5bfe26d20"
+"data.darwin" = "c08fb6afbc77ce96b3ac164d88799ed504db7894c7ee6d77e249b9b24f1f6c13"
+"data.diagnostics" = "9127d8bc389eb03077a29de5893d9a9aa01b379a9c29cb9a5d165c37c876d8cf"
+"data.pkg" = "eb61e94eb65f8462fc8c765354cb7db77ea6075b16832009ea00b1b60fa5e1ec"
+
+[data_ptracers_sha256]
+depleted = "839b3efde5a694334770d20e1d17fc8f4449c7f853be44a62c71750fb3a001e6"
+clear = "22171bf9ccc3dea0015c02bd26fc149a9f457112a1fce02105851687c17f4b50"
+transition = "e91b9c14ad2a29db6e73674b369e8836f3f1ff9bdd7d86b8934ca9c0ac8a0341"
+particles = "e595ce45a03deef9476b7569a9f7175f391a261b5dbb5774b9bd19f33bb10b63"
+crossing = "f316971183f52aa06bc534a3b41ec8bbbbf0c0fe7f544a219b2eb51015b2651f"
+excess = "31cebb58f2125c063cef3ba2687d110415005e3de5c3a4c30e42978a275f1b41"

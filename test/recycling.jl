@@ -54,35 +54,34 @@ function test_microbial_loop(model)
 end
 
 function test_iron(model)
-    box = load_fixture(joinpath(@__DIR__, "fixtures", "darone-iron-v1"))
+    box = load_fixture(joinpath(@__DIR__, "fixtures", "darone-iron-v2"))
     indices = tracer_indices(model)
-    state = zeros(length(indices))
+    initial = zeros(length(indices))
     for (name, value) in box["initial"]
-        state[indices[Symbol(name)]] = value
+        initial[indices[Symbol(name)]] = value
     end
     auxiliary = (temperature=box["temperature_C"], PAR=box["reaction_par_uEin_m2_s"])
     fluxes = biogeochemical_diagnostics(
         model, (:diazotroph_growth, :dofe_remineralization, :iron_scavenging); tracer=:FeT
     )
     step = box["step_seconds"]
-    run = ode_problem(model, state, step; auxiliary)
-    tendency = similar(state)
+    tendency = similar(initial)
 
     @testset "Dissolved iron budget: $name" for (name, case) in box["cases"]
-        # Tricho sees total dissolved iron after DarOne's first free-iron cap.
-        state[indices.FeT] = case["reaction_FeT"]
+        state = copy(initial)
+        state[indices.FeT] = case["FeT"]
         state[indices.POC] = case["POC"]
         state[indices.DOFe] = case["DOFe"]
+        run = ode_problem(model, state, step; auxiliary)
         growth, regeneration, scavenging = fluxes(model, state; auxiliary)
         @test -growth ≈ case["uptake"] rtol = 1e-12
         @test regeneration ≈ case["regeneration"] rtol = 1e-12
         # DarOne loses precision when subtracting bound Fe in the depleted case.
         @test -scavenging ≈ case["scavenging"] rtol = 5e-12
 
-        run.f(tendency, state, run.p, 0.0)
-        change = case["before_final_cap"] - state[indices.FeT]
-        @test step * tendency[indices.FeT] ≈ change atol = 8eps(state[indices.FeT]) rtol =
-            1e-12
+        run.f(tendency, run.u0, run.p, 0.0)
+        change = case["final_FeT"] - case["FeT"]
+        @test step * tendency[indices.FeT] ≈ change atol = 8eps(case["FeT"]) rtol = 1e-12
     end
 end
 

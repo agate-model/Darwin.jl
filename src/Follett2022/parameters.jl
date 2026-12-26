@@ -209,7 +209,6 @@ function Agate.Parameters.parameter_definitions(::Follett2022)
         iron_scavenging_exponent=Parameter(0.58),
         iron_ligand_concentration=Parameter(0.001), # mmol m⁻³
         iron_ligand_stability_constant=Parameter(2e5), # m³ mmol⁻¹
-        maximum_free_iron=Parameter(0.0001), # mmol Fe m⁻³
         cdom_fraction=Parameter(0.02),
         cdom_carbon_to_phosphorus=Parameter(120.0),
         cdom_nitrogen_to_phosphorus=Parameter(16.0),

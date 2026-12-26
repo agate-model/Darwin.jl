@@ -66,9 +66,11 @@ Mortality supplies dissolved and particulate organic matter and particulate sili
 Particulate organic matter dissolves into organic pools that remineralize to
 DIC, ammonium, phosphate and dissolved iron. Particulate silica dissolves to
 silicate. These background rates depend on temperature.
-Particle scavenging removes unbound iron from `FeT` at a rate that depends
-on `POC`. The free iron ceiling limits this flux only. Set `iron_scavenging_rate`
-to zero to disable it.
+Ligand binding determines the free fraction of dissolved iron (`FeT`).
+Particle scavenging removes free iron at a rate that depends on `POC`.
+Set `iron_scavenging_rate` to zero to disable scavenging.
+Darwin and the matched DarOne runs omit the archived experiment's free iron
+cap (`DARWIN_MINFE`), so more dissolved iron can remain after large inputs.
 Bact growth requires DOC, DON, DOP and DOFe. Initialise the `O2` tracer
 (mmol O₂ m⁻³) to set an independent limit on bacterial production.
 Oxygen has no biological tendency in this reduction.

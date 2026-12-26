@@ -296,7 +296,6 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
                 exponent=:iron_scavenging_exponent,
                 ligand_concentration=:iron_ligand_concentration,
                 stability_constant=:iron_ligand_stability_constant,
-                maximum_free_concentration=:maximum_free_iron,
             ),
         ),
         poc_solubilization=turnover(:POC, :DOC, :poc_solubilization_rate),
