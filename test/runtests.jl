@@ -76,3 +76,5 @@ include("phototrophy.jl")
     test_microbial_loop(Darwin.construct(; parameter_overrides=no_scavenging))
     test_iron(model)
 end
+
+include("column.jl")
