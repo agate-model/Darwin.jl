@@ -204,6 +204,12 @@ function Agate.Parameters.parameter_definitions(::Follett2022)
         pop_solubilization_rate=Parameter(1 / (30 * day)),
         pofe_solubilization_rate=Parameter(1 / (30 * day)),
         silica_dissolution_rate=Parameter(1.5432e-7 / second),
+        # DarOne scav_rat × scav_inter at 1 mmol C m⁻³ of POC.
+        iron_scavenging_rate=Parameter(0.2 * 9.14351851851e-7 / second),
+        iron_scavenging_exponent=Parameter(0.58),
+        iron_ligand_concentration=Parameter(0.001), # mmol m⁻³
+        iron_ligand_stability_constant=Parameter(2e5), # m³ mmol⁻¹
+        maximum_free_iron=Parameter(0.0001), # mmol Fe m⁻³
         cdom_fraction=Parameter(0.02),
         cdom_carbon_to_phosphorus=Parameter(120.0),
         cdom_nitrogen_to_phosphorus=Parameter(16.0),

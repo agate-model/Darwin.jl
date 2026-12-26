@@ -39,7 +39,12 @@ function test_grazing(model, ref, plankton, no_linear_mortality, no_quadratic_mo
     end
 
     # Prescribe PALAT so the one-step checks isolate ingestion and photosynthesis.
-    settings = (; no_linear_mortality..., no_quadratic_mortality..., acclimation_rate=0.0)
+    settings = (;
+        no_linear_mortality...,
+        no_quadratic_mortality...,
+        acclimation_rate=0.0,
+        iron_scavenging_rate=0.0,
+    )
     grazing = Darwin.construct(; parameter_overrides=(; settings..., palatability=expected))
     box = load_fixture(joinpath(@__DIR__, "fixtures", "darone-grazing-v1"))
     step = box["step_seconds"]

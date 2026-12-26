@@ -22,10 +22,12 @@ using Agate.Processes:
     Linear,
     LinearInhibition,
     LinearSaturation,
+    Loss,
     Monod,
     Mortality,
     NutrientLimitation,
     NutrientResponse,
+    ParticleScavenging,
     Photoacclimation,
     PreferentialGrazing,
     Products,
@@ -64,6 +66,9 @@ Mortality supplies dissolved and particulate organic matter and particulate sili
 Particulate organic matter dissolves into organic pools that remineralize to
 DIC, ammonium, phosphate and dissolved iron. Particulate silica dissolves to
 silicate. These background rates depend on temperature.
+Particle scavenging removes unbound iron from `FeT` at a rate that depends
+on `POC`. The free iron ceiling limits this flux only. Set `iron_scavenging_rate`
+to zero to disable it.
 Bact growth requires DOC, DON, DOP and DOFe. Initialise the `O2` tracer
 (mmol O₂ m⁻³) to set an independent limit on bacterial production.
 Oxygen has no biological tendency in this reduction.
