@@ -115,6 +115,7 @@ function test_grazing(model, ref, plankton, no_linear_mortality, no_quadratic_mo
         start = box["cases"]["picoeuk_rich"]
         history = box["history"]
         state = initial_state(start["initial"])
+        state[indices.O2] = 200.0
         auxiliary = (
             temperature=start["temperature_C"], PAR=start["reaction_par_uEin_m2_s"]
         )

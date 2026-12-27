@@ -25,6 +25,14 @@ using Oceananigans.Units: day, second
     )
 end
 
+# DarOne uses the same oxygen cost for every bacterial size class.
+function Agate.Parameters.prepare_default(
+    ::Val{:bacterial_oxygen_yield}, ::Follett2022, layout, parameter
+)
+    shape = parameter.storage_shape
+    return params -> fill(inv(params.oxygen_per_bacterial_carbon), shape)
+end
+
 function Agate.Parameters.parameter_definitions(::Follett2022)
     function volume_law(prefactor, exponent)
         law = AllometricParam(PowerLaw(); prefactor, exponent)
@@ -167,7 +175,13 @@ function Agate.Parameters.parameter_definitions(::Follett2022)
         dofe_half_saturation=volume_law(7.876638e-5, 0.65),
         bacterial_q10=Parameter(exp(10 * 0.0438)),
         bacterial_respired_fraction=Parameter(1 - 0.14), # DarOne YIELD = 0.14
-        bacterial_oxygen_yield=Parameter(106 / 467), # mmol C per mmol O₂
+        oxygen_per_bacterial_carbon=Parameter(467 / 106),
+        bacterial_oxygen_yield=Parameter(
+            DerivedDefault(
+                Val(:bacterial_oxygen_yield); deps=(:oxygen_per_bacterial_carbon,)
+            ),
+        ),
+        critical_oxygen=Parameter(6.0), # mmol O₂ m⁻³
         oxygen_uptake_coefficient=Parameter(290.82 / day),
         feeding_traits...,
         palatability=Parameter(

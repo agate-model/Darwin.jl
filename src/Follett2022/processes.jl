@@ -69,6 +69,15 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
     )
 
     oxygen_production = (PO4=FluxCoupling(; gains=(O2=:oxygen_per_phosphate,)),)
+    # O2crit gates oxygen consumption only. Bacterial growth has its own ceiling.
+    oxic = (oxygen=Threshold(>; any_of=(O2=:critical_oxygen,)),)
+    bacterial_respiration = FluxCoupling(;
+        losses=(O2=:oxygen_per_bacterial_carbon,), factors=oxic
+    )
+    phosphate_release = CoupledProduct(
+        :PO4;
+        couplings=(oxic=FluxCoupling(; losses=(O2=:oxygen_per_phosphate,), factors=oxic),),
+    )
     din_couplings = (;
         oxygen_production..., NO3=FluxCoupling(; gains=(ALK=:alkalinity_per_nitrate,))
     )
@@ -287,6 +296,7 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
                 nutrients=bacterial_substrates, temperature=temperature(:bacterial_q10)
             ),
             rate_limit=bacterial_oxygen_limit,
+            couplings=(Bact=bacterial_respiration,),
             bindings=(
                 maximum_rate=:bacterial_maximum_uptake_rate,
                 product_fraction=:bacterial_respired_fraction,
@@ -313,7 +323,7 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
         ),
         doc_remineralization=turnover(:DOC, :DIC, :doc_remineralization_rate),
         don_remineralization=turnover(:DON, :NH4, :don_remineralization_rate),
-        dop_remineralization=turnover(:DOP, :PO4, :dop_remineralization_rate),
+        dop_remineralization=turnover(:DOP, phosphate_release, :dop_remineralization_rate),
         dofe_remineralization=turnover(:DOFe, :FeT, :dofe_remineralization_rate),
         iron_scavenging=Loss(
             ParticleScavenging();

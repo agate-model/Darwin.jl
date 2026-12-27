@@ -39,6 +39,7 @@ using Agate.Processes:
     Quadratic,
     Remineralization,
     Temperature,
+    Threshold,
     Wroblewski1977
 using Oceananigans.Grids: Flat, topology
 
@@ -79,7 +80,12 @@ cap (`DARWIN_MINFE`), so more dissolved iron can remain after large inputs.
 Bact growth requires DOC, DON, DOP and DOFe. Initialise the `O2` tracer
 (mmol O₂ m⁻³) to set an independent limit on bacterial production.
 Phototrophs release 170 moles of oxygen per mole of phosphate taken up.
-This reduction omits oxygen consumption.
+Above `critical_oxygen` (6 mmol O₂ m⁻³), background DOP remineralization
+consumes 170 moles of oxygen per mole of phosphorus. Bacterial growth consumes
+`oxygen_per_bacterial_carbon` (467/106) moles of oxygen per mole of carbon
+retained. Its reciprocal sets the default bacterial oxygen yield.
+At and below the threshold both oxygen sinks stop. Recycling continues
+without denitrification and oxygen still limits bacterial growth.
 Bacteria retain 14% of uptake by default and return the remainder as DIC,
 ammonium, phosphate and dissolved iron.
 Local light inhibits both stages of nitrification, ammonium oxidation to

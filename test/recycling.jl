@@ -2,6 +2,8 @@ function test_recycling(model)
     # The original oxic turnover controls set fracCDOM to zero.
     without_cdom = Darwin.construct(; parameter_overrides=(cdom_fraction=0.0,))
     box = load_fixture(joinpath(@__DIR__, "fixtures", "darone-recycling-v1"))
+    # Oxygen from the same dissolved-pool experiment with O2 cycling enabled.
+    box["cases"]["dissolved"]["final"]["O2"] = 199.9952607274507
     @testset "Background turnover of $name material" for (name, case) in box["cases"]
         test_pool_transfer(
             without_cdom, case, box["step_seconds"], box["reaction_par_uEin_m2_s"]
@@ -24,7 +26,25 @@ end
 
 function test_bacteria(model)
     box = load_fixture(joinpath(@__DIR__, "fixtures", "darone-bacteria-v1"))
+    # DarOne O2 snapshots after one step with both bacterial and background demand.
+    final_oxygen = Dict(
+        "mixed" => 199.9553934452952,
+        "DOC" => 199.94779627178642,
+        "DON" => 199.94779627178642,
+        "DOP" => 199.9733743872575,
+        "DOFe" => 199.94779627178642,
+    )
     @testset "Bacterial growth: $name" for (name, case) in box["cases"]
+        case["final"]["O2"] = get(final_oxygen, name, case["initial"]["O2"])
+        test_pool_transfer(model, case, box["step_seconds"], box["reaction_par_uEin_m2_s"])
+    end
+
+    # Only the oxygen debit changes across O2crit. Growth and recycling continue.
+    threshold_cases = ((6.0, 6.0), (6.0001, 5.955493445295188))
+    @testset "Oxygen threshold at $oxygen" for (oxygen, after) in threshold_cases
+        case = box["cases"]["mixed"]
+        case["initial"]["O2"] = oxygen
+        case["final"]["O2"] = after
         test_pool_transfer(model, case, box["step_seconds"], box["reaction_par_uEin_m2_s"])
     end
 end
@@ -91,6 +111,8 @@ end
 function test_pool_transfer(model, case, step, par)
     indices = tracer_indices(model)
     initial = zeros(length(indices))
+    # Earlier oxic fixtures record this background only in their provenance.
+    initial[indices.O2] = 200.0
     for (pool, value) in case["initial"]
         initial[indices[Symbol(pool)]] = value
     end
