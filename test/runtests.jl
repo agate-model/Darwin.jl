@@ -66,12 +66,9 @@ include("phototrophy.jl")
         Darwin.construct(; parameter_overrides=(; no_grazing..., no_scavenging...))
     )
 
-    growth_model = Darwin.construct(;
-        parameter_overrides=(;
-            no_linear_mortality..., no_quadratic_mortality..., no_grazing...
-        ),
-    )
-    test_phototrophy(growth_model, plankton, picoeuk)
+    growth_overrides = (; no_linear_mortality..., no_quadratic_mortality..., no_grazing...)
+    growth_model = Darwin.construct(; parameter_overrides=growth_overrides)
+    test_phototrophy(growth_model, plankton, picoeuk, growth_overrides)
     test_bacteria(growth_model)
     test_microbial_loop(Darwin.construct(; parameter_overrides=no_scavenging))
     test_iron(model)

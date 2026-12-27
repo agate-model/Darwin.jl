@@ -41,7 +41,7 @@ function test_microbial_loop(model)
     step = history["step_seconds"]
     par = history["reaction_par_uEin_m2_s"]
     auxiliary = (temperature=history["temperature_C"], PAR=t -> par[1 + Int(t / step)])
-    run = ode_problem(model, state, length(par) * step; auxiliary)
+    run = ode_problem(model, state, length(par) * step; auxiliary, fixed_tracers=(:O2,))
     tendency = similar(state)
     checkpoints = history["checkpoint_steps"]
     @testset "Microbial loop at step $n" for (j, n) in enumerate(checkpoints)

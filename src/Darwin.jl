@@ -17,6 +17,7 @@ using Agate.Processes:
     Consumption,
     CoupledProduct,
     ExternalSource,
+    FluxCoupling,
     Geider,
     Growth,
     GrowthRateLimit,
@@ -77,18 +78,22 @@ Darwin and the matched DarOne runs omit the archived experiment's free iron
 cap (`DARWIN_MINFE`), so more dissolved iron can remain after large inputs.
 Bact growth requires DOC, DON, DOP and DOFe. Initialise the `O2` tracer
 (mmol O₂ m⁻³) to set an independent limit on bacterial production.
-Oxygen has no biological tendency in this reduction.
+Phototrophs release 170 moles of oxygen per mole of phosphate taken up.
+This reduction omits oxygen consumption.
 Bacteria retain 14% of uptake by default and return the remainder as DIC,
 ammonium, phosphate and dissolved iron.
 Local light inhibits both stages of nitrification, ammonium oxidation to
-nitrite and nitrite oxidation to nitrate. Free calcite (`PIC`) dissolves
-independently of temperature. Each mole releases one mole of DIC and two
-equivalents of alkalinity. The partial alkalinity budget (`ALK`, mmol eq m⁻³)
-includes this gain and the loss of one equivalent per mole of nitrate produced.
+nitrite and nitrite oxidation to nitrate. Nitrate uptake adds one equivalent
+of alkalinity (`ALK`, mmol eq m⁻³) per mole and nitrate production removes one.
+Cocco forms 0.8 moles of attached calcite per mole of organic carbon produced.
+Set `cocco_calcite_to_organic_carbon` to zero to disable calcification.
+Each mole of calcite formed consumes one mole of DIC and two equivalents of
+alkalinity. Dissolution of free calcite (`PIC`) reverses these changes
+independently of temperature. Release of attached calcite into `PIC` is omitted.
 A fraction of dissolved phosphorus produced by grazing, mortality and particulate
 turnover enters coloured dissolved organic matter (CDOM, mmol P m⁻³).
 Degradation and light-driven bleaching return its C, N, P and Fe to the
-dissolved organic pools. This reduction omits calcification.
+dissolved organic pools.
 Mortality export fractions vary linearly with log volume. For diameters outside
 the reference range, check both export fractions and override them if needed.
 Changing `plankton_pfts=(Zoo=(Zoo=sizes,),)` retains the generalist.

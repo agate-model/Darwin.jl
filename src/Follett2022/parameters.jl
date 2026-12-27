@@ -204,6 +204,8 @@ function Agate.Parameters.parameter_definitions(::Follett2022)
         pop_solubilization_rate=Parameter(1 / (30 * day)),
         pofe_solubilization_rate=Parameter(1 / (30 * day)),
         silica_dissolution_rate=Parameter(1.5432e-7 / second),
+        oxygen_per_phosphate=Parameter(170.0),
+        cocco_calcite_to_organic_carbon=Parameter(0.8),
         calcite_dissolution_rate=Parameter(1 / (300 * day)),
         alkalinity_per_calcite=Parameter(2.0),
         alkalinity_per_nitrate=Parameter(1.0),

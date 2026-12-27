@@ -68,8 +68,27 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
         ),
     )
 
+    oxygen_production = (PO4=FluxCoupling(; gains=(O2=:oxygen_per_phosphate,)),)
+    din_couplings = (;
+        oxygen_production..., NO3=FluxCoupling(; gains=(ALK=:alkalinity_per_nitrate,))
+    )
+    # Calcite stays attached to Cocco during growth.
+    calcification = FluxCoupling(;
+        losses=(
+            DIC=:cocco_calcite_to_organic_carbon,
+            ALK=(:cocco_calcite_to_organic_carbon, :alkalinity_per_calcite),
+        ),
+    )
+
     function mixed_din_growth(
-        plankton; maximum_rate, q10, ammonium, nitrate, phosphate, iron
+        plankton;
+        maximum_rate,
+        q10,
+        ammonium,
+        nitrate,
+        phosphate,
+        iron,
+        couplings=din_couplings,
     )
         nutrients = NutrientLimitation(
             Liebig();
@@ -85,6 +104,7 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
             reference_resource=:DIC,
             additional_resources=(nitrogen=(:NH4, :NO2, :NO3), phosphorus=:PO4, iron=:FeT),
             factors=(; nutrients, temperature=temperature(q10)),
+            couplings,
             bindings=(; maximum_rate, pigment_bindings...),
         )
     end
@@ -209,6 +229,7 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
         ),
         cocco_growth=mixed_din_growth(
             :Cocco;
+            couplings=(; din_couplings..., DIC=calcification),
             maximum_rate=:cocco_maximum_photosynthetic_rate,
             q10=:cocco_q10,
             ammonium=:cocco_ammonium_half_saturation,
@@ -219,6 +240,7 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
         diazotroph_growth=Growth(
             photoacclimation;
             plankton=(:Diazo, :Tricho),
+            couplings=oxygen_production,
             reference_resource=:DIC,
             additional_resources=(nitrogen=ExternalSource(), phosphorus=:PO4, iron=:FeT),
             factors=(
@@ -231,6 +253,7 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
         diatom_growth=Growth(
             photoacclimation;
             plankton=:Diatom,
+            couplings=din_couplings,
             reference_resource=:DIC,
             additional_resources=(
                 nitrogen=(:NH4, :NO2, :NO3), phosphorus=:PO4, iron=:FeT, silicon=:SiO2
