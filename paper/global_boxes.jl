@@ -277,8 +277,8 @@ function save_boxes(path, input, mapping, results, metadata, experiment)
     return println("Saved $path")
 end
 
-function box_input(batch_size, pilot)
-    (; state, temperature, par, cells) = surface_boxes()
+function box_input(batch_size, pilot, surface=surface_boxes())
+    (; state, temperature, par, cells) = surface
     if pilot
         # One deterministic midpoint per equal-count temperature stratum.
         ordered = sort(cells; by=i -> temperature[i])
@@ -289,10 +289,7 @@ function box_input(batch_size, pilot)
     )
 end
 
-function compare_boxes(directory, mode, path)
-    experiment = box_experiment(mode)
-    ispath(path) && error("Choose a new results file, $path already exists")
-    isdir(dirname(abspath(path))) || error("Missing output directory for $path")
+function box_reference(directory)
     config = joinpath(
         abspath(directory), "darwin3", "verification", DarOne.base_configuration
     )
@@ -300,14 +297,24 @@ function compare_boxes(directory, mode, path)
     metadata["deltaTClock"] == metadata["deltaTtracer"] == STEP_SECONDS &&
     metadata["nsubtime"] == 1 ||
         error("Rebuild the 15-minute reference with paper/build.jl")
+    return config, metadata
+end
+
+function box_model()
+    return Darwin.construct(:Follett2022; parameter_overrides=(; iron_scavenging_rate=0.0))
+end
+
+function compare_boxes(directory, mode, path)
+    experiment = box_experiment(mode)
+    ispath(path) && error("Choose a new results file, $path already exists")
+    isdir(dirname(abspath(path))) || error("Missing output directory for $path")
+    config, metadata = box_reference(directory)
     batch_size = metadata["batch_size"]
     input = box_input(batch_size, mode == "pilot")
     println(
         "$(length(input.cells)) boxes, $(experiment.window), $(Threads.nthreads()) threads"
     )
-    build = @elapsed model = Darwin.construct(
-        :Follett2022; parameter_overrides=(; iron_scavenging_rate=0.0)
-    )
+    build = @elapsed model = box_model()
     println("Darwin.jl construction = $build s")
     mapping = box_mapping(model, metadata)
     results = run_boxes(config, model, mapping, input, batch_size, experiment)

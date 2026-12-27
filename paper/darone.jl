@@ -25,7 +25,9 @@ function mean_diagnostics(dir, interval)
     return replace_once(joinpath(dir, "data.diagnostics"), "&diagnostics_list", stream)
 end
 
-function native_boxes(config, traits, palatability, initial, temperature, par, experiment)
+function native_boxes(
+    config, traits, palatability, initial, temperature, par, experiment; inspect_log=nothing
+)
     executable = joinpath(config, "build", "mitgcmuv")
     (; steps, interval, periods) = experiment
     return mktempdir() do dir
@@ -55,6 +57,8 @@ function native_boxes(config, traits, palatability, initial, temperature, par, e
         end
         success(process) && occursin("Execution ended Normally", output) ||
             error("DarOne run failed\n", output)
+
+        isnothing(inspect_log) || inspect_log(log)
 
         # MDS files are big-endian with x varying fastest, including the padded tile.
         function fields(name, step, count)

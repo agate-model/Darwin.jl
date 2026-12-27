@@ -1,5 +1,6 @@
 [deps]
 Agate = "41889b7c-c35c-4f16-abd7-94b299d9fd29"
+BenchmarkTools = "6e4b80f9-dd63-53aa-95a3-0cdb28fa8baf"
 DarOne = "68a5c792-066c-4fa4-bf39-3229eee150df"
 Darwin = "f62758fd-f808-4ee0-a177-b9edc87e11cf"
 NCDatasets = "85f8d34a-cbdd-5861-8df4-14fed0d494ab"
@@ -13,6 +14,7 @@ Darwin = {path = ".."}
 
 [compat]
 Agate = "0.20"
+BenchmarkTools = "1"
 DarOne = "=0.2.1"
 NCDatasets = "0.14"
 Plots = "1"
