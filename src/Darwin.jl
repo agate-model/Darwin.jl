@@ -84,10 +84,17 @@ Above `critical_oxygen` (6 mmol O₂ m⁻³), background DOP remineralization
 consumes 170 moles of oxygen per mole of phosphorus. Bacterial growth consumes
 `oxygen_per_bacterial_carbon` (467/106) moles of oxygen per mole of carbon
 retained. Its reciprocal sets the default bacterial oxygen yield.
-At and below the threshold both oxygen sinks stop. Recycling continues
-without denitrification and oxygen still limits bacterial growth.
-Bacteria retain 14% of uptake by default and return the remainder as DIC,
-ammonium, phosphate and dissolved iron.
+At and below the threshold both oxygen sinks stop. Oxygen still limits
+bacterial growth. Bacteria retain 14% of uptake by default and return the
+remainder as DIC, ammonium, phosphate and dissolved iron.
+
+Follett2022 includes parameterized denitrification. Below `critical_oxygen`,
+remineralization and bacterial respiration stop releasing ammonium and consume
+104 moles of nitrate per mole of phosphate released, increasing alkalinity.
+If nitrate is also below `critical_nitrate` (0.01 mmol N m⁻³), background
+organic turnover, opal dissolution and dark CDOM degradation stop.
+Bacterial respiration can still draw nitrate below zero, as in Darwin3.
+
 Local light inhibits both stages of nitrification, ammonium oxidation to
 nitrite and nitrite oxidation to nitrate. Nitrate uptake adds one equivalent
 of alkalinity (`ALK`, mmol eq m⁻³) per mole and nitrate production removes one.

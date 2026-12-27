@@ -1,0 +1,71 @@
+reference_sha256 = "27e959f6c30caa5eab7ad9d57317d4a68d6d2fff948e67466586faaf49eb0ed1"
+executable_sha256 = "a6b10bc4dfe48d6435598f70e5b40d029a0e37999d16561e5ce94eedab02d96c"
+darwin_plankton_sha256 = "7cbf36fa3e97718f8d7f60f36328bd45dd1dbe9b58ddd812d090eed211602a95"
+
+# Start from the scalar-light cycling build in darone-calcite-v1. Define
+# DARWIN_ALLOW_DENIT in DARWIN_OPTIONS.h before compiling. Set tRef and
+# PTRACERS_ref from each case. Read local PAR from the first DARONE_LIGHT
+# record and the 3d and chl snapshots at 10800 s in double precision.
+[experiment]
+DarOne = "0.2.1"
+DARWIN_REV = "a3709ed096ea1309c32ee3385d71f19e6368f990"
+DARONE_CONFIG_REV = "4629088e1c0ea752ca820ae655a04588c25d0d50"
+DARWIN_ALLOW_DENIT = true
+zero_traits = ["MORT", "MORT2", "GRAZEMAX", "BIOSINK"]
+scav_rat = 0.0
+O2crit = 6.0
+NO3crit = 0.01
+denit_NO3 = 104.0
+
+[changed_input_sha256]
+"data.traits" = "3ac02e44e2c18a30a881205d910907dcdaea0ab9603c7c1ac7a02095958ea7d0"
+"data.diagnostics" = "689d7486cdf6916be18b17609959d23fea16bf9d59a74d4293f72419754c6603"
+"data.pkg" = "eb61e94eb65f8462fc8c765354cb7db77ea6075b16832009ea00b1b60fa5e1ec"
+
+[cases.oxygen_threshold]
+PARconst = 0.0
+data_sha256 = "75e420055dff7e8cef719461f40965aae15ac8ce4df70ecf31bd7e0c2c107335"
+data_darwin_sha256 = "d2584f337ad61880e9f25e2436145df1568313b98e88a8e4c377448535bcbef0"
+data_ptracers_sha256 = "0a0a992d8db49b04ca65939c22cd70ad0e85efcbacac7b52e7e261e32a262d67"
+
+[cases.nitrate_threshold]
+PARconst = 0.0
+data_sha256 = "75e420055dff7e8cef719461f40965aae15ac8ce4df70ecf31bd7e0c2c107335"
+data_darwin_sha256 = "d2584f337ad61880e9f25e2436145df1568313b98e88a8e4c377448535bcbef0"
+data_ptracers_sha256 = "cd77df8d6f0677e209df38ffccbb38244012b52b2c93dcf6ef68df954603c00c"
+
+[cases.depleted]
+PARconst = 0.0
+data_sha256 = "75e420055dff7e8cef719461f40965aae15ac8ce4df70ecf31bd7e0c2c107335"
+data_darwin_sha256 = "d2584f337ad61880e9f25e2436145df1568313b98e88a8e4c377448535bcbef0"
+data_ptracers_sha256 = "3f3094f0a7cd5c940bbd16a49fe960627c5c69018ddc3488505f98b9d84b5869"
+
+[cases.bleaching]
+PARconst = 25.0
+data_sha256 = "e97ee945e83f65dbe7ab8da1b1174c4cb05911624c1a4b1df2baabc1b025dab2"
+data_darwin_sha256 = "3d20ae37427db24369c1df53448d452348a90805ed3b3e782cc092685a7a47a8"
+data_ptracers_sha256 = "5c93162589edc20e03eb06494d3e2ed44218cf69cbb871fac5b2ecf767f34b0a"
+
+[cases.anoxic]
+PARconst = 0.0
+data_sha256 = "75e420055dff7e8cef719461f40965aae15ac8ce4df70ecf31bd7e0c2c107335"
+data_darwin_sha256 = "d2584f337ad61880e9f25e2436145df1568313b98e88a8e4c377448535bcbef0"
+data_ptracers_sha256 = "6e0d1b9c93e5706389146dc8dc42dcb5226cce57b7921c6e21b6ee4d2c46b395"
+
+[cases.oxygen_cold]
+PARconst = 0.0
+data_sha256 = "e97ee945e83f65dbe7ab8da1b1174c4cb05911624c1a4b1df2baabc1b025dab2"
+data_darwin_sha256 = "d2584f337ad61880e9f25e2436145df1568313b98e88a8e4c377448535bcbef0"
+data_ptracers_sha256 = "7941470cc22135e5e0fb52bc7cecce1463d270ad8c193597ba840f0fb0f234ba"
+
+[cases.oxygen_warm]
+PARconst = 0.0
+data_sha256 = "001986ed3567ed3767c3b0c33f1bbcbdfa3ad5f407041fd3af8592153efa5029"
+data_darwin_sha256 = "d2584f337ad61880e9f25e2436145df1568313b98e88a8e4c377448535bcbef0"
+data_ptracers_sha256 = "7941470cc22135e5e0fb52bc7cecce1463d270ad8c193597ba840f0fb0f234ba"
+
+[cases.oxygen_partial]
+PARconst = 0.0
+data_sha256 = "75e420055dff7e8cef719461f40965aae15ac8ce4df70ecf31bd7e0c2c107335"
+data_darwin_sha256 = "d2584f337ad61880e9f25e2436145df1568313b98e88a8e4c377448535bcbef0"
+data_ptracers_sha256 = "7bd680c3b1047c8303e422ede4b11cb2c4b533a8440a2fd48c2fad931dd26efe"

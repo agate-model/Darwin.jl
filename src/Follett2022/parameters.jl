@@ -182,6 +182,8 @@ function Agate.Parameters.parameter_definitions(::Follett2022)
             ),
         ),
         critical_oxygen=Parameter(6.0), # mmol O₂ m⁻³
+        critical_nitrate=Parameter(0.01), # mmol N m⁻³
+        denitrification_nitrate_per_phosphate=Parameter(104.0),
         oxygen_uptake_coefficient=Parameter(290.82 / day),
         feeding_traits...,
         palatability=Parameter(

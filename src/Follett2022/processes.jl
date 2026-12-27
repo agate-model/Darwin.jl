@@ -69,14 +69,25 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
     )
 
     oxygen_production = (PO4=FluxCoupling(; gains=(O2=:oxygen_per_phosphate,)),)
-    # O2crit gates oxygen consumption only. Bacterial growth has its own ceiling.
+    # Bacterial growth has its own oxygen limit, independent of the respiration threshold.
     oxic = (oxygen=Threshold(>; any_of=(O2=:critical_oxygen,)),)
     bacterial_respiration = FluxCoupling(;
         losses=(O2=:oxygen_per_bacterial_carbon,), factors=oxic
     )
+    # Bacteria share the low-oxygen products but have their own oxygen demand.
+    ammonium_release = CoupledProduct(
+        :NH4; factors=(oxygen=Threshold(>=; any_of=(O2=:critical_oxygen,)),)
+    )
+    nitrate = :denitrification_nitrate_per_phosphate
+    denitrification = FluxCoupling(;
+        losses=(NO3=nitrate,),
+        gains=(ALK=(nitrate, :alkalinity_per_nitrate),),
+        factors=(oxygen=Threshold(<; any_of=(O2=:critical_oxygen,)),),
+    )
+    bacterial_phosphate = CoupledProduct(:PO4; couplings=(; denitrification))
+    oxygen_demand = FluxCoupling(; losses=(O2=:oxygen_per_phosphate,), factors=oxic)
     phosphate_release = CoupledProduct(
-        :PO4;
-        couplings=(oxic=FluxCoupling(; losses=(O2=:oxygen_per_phosphate,), factors=oxic),),
+        :PO4; couplings=(; oxic=oxygen_demand, denitrification)
     )
     din_couplings = (;
         oxygen_production..., NO3=FluxCoupling(; gains=(ALK=:alkalinity_per_nitrate,))
@@ -219,7 +230,12 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
         driver=:PAR,
         bindings=(light_threshold=:nitrification_light_threshold,),
     )
-    turnover(source, destination, rate; factors=(temperature=recycling_temperature,)) =
+    # Only background turnover requires an available electron acceptor.
+    acceptors = (O2=:critical_oxygen, NO3=:critical_nitrate)
+    recycling_factors = (
+        temperature=recycling_temperature, acceptor=Threshold(>=; any_of=acceptors)
+    )
+    turnover(source, destination, rate; factors=recycling_factors) =
         Remineralization(Linear(); sources=source, destination, factors, bindings=(; rate))
 
     return (
@@ -302,7 +318,12 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
                 product_fraction=:bacterial_respired_fraction,
             ),
             products=Products((
-                inorganic=(carbon=:DIC, nitrogen=:NH4, phosphorus=:PO4, iron=:FeT),
+                inorganic=(
+                    carbon=:DIC,
+                    nitrogen=ammonium_release,
+                    phosphorus=bacterial_phosphate,
+                    iron=:FeT,
+                ),
             )),
         ),
         dino_grazing=grazing(:Dino, :dino_maximum_grazing_rate),
@@ -322,7 +343,7 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
             bacteria=:quadratic_mortality_rate,
         ),
         doc_remineralization=turnover(:DOC, :DIC, :doc_remineralization_rate),
-        don_remineralization=turnover(:DON, :NH4, :don_remineralization_rate),
+        don_remineralization=turnover(:DON, ammonium_release, :don_remineralization_rate),
         dop_remineralization=turnover(:DOP, phosphate_release, :dop_remineralization_rate),
         dofe_remineralization=turnover(:DOFe, :FeT, :dofe_remineralization_rate),
         iron_scavenging=Loss(

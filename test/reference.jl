@@ -120,6 +120,8 @@ function test_reference(model, ref, plankton, picoeuk)
         for (mode, fixed_tracers) in (("stock", (:POSi, :SiO2)), ("cycling", ()))
             reference = box[mode]
             initial = zeros(length(indices))
+            # Supply oxygen to reproduce the ungated DarOne dissolution rate.
+            initial[indices.O2] = 200.0
             initial[indices.POSi] = first(reference["POSi"])
             initial[indices.SiO2] = first(reference["SiO2"])
             auxiliary = (temperature=box["temperature_C"], PAR=0.0)
