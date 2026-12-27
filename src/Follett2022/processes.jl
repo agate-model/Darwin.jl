@@ -303,6 +303,12 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
         pop_solubilization=turnover(:POP, dissolved_phosphorus, :pop_solubilization_rate),
         pofe_solubilization=turnover(:POFe, :DOFe, :pofe_solubilization_rate),
         silica_dissolution=turnover(:POSi, :SiO2, :silica_dissolution_rate),
+        calcite_dissolution=turnover(
+            :PIC,
+            CoupledProduct(:DIC; gains=(ALK=:alkalinity_per_calcite,)),
+            :calcite_dissolution_rate;
+            factors=(;),
+        ),
         cdom_degradation=turnover(:CDOM, cdom_release, :cdom_degradation_rate),
         cdom_bleaching=turnover(
             :CDOM,
@@ -314,7 +320,10 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
             :NH4, :NO2, :ammonium_oxidation_rate; factors=(light=nitrification_light,)
         ),
         nitrite_oxidation=turnover(
-            :NO2, :NO3, :nitrite_oxidation_rate; factors=(light=nitrification_light,)
+            :NO2,
+            CoupledProduct(:NO3; losses=(ALK=:alkalinity_per_nitrate,)),
+            :nitrite_oxidation_rate;
+            factors=(light=nitrification_light,),
         ),
     )
 end

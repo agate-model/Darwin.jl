@@ -1,0 +1,17 @@
+step_seconds = 10800.0
+
+# First dark reaction. PIC and DIC are in mmol C m⁻³, ALK in mmol eq m⁻³,
+# nitrate and nitrite in mmol N m⁻³, and oxygen in mmol O₂ m⁻³.
+# Unlisted pools and all plankton start at zero.
+
+[cases.cold]
+temperature_C = 10.0
+reaction_par_uEin_m2_s = 0.0
+initial = { DIC = 2000.0, PIC = 1.0, ALK = 2300.0, O2 = 200.0 }
+final = { DIC = 2000.0004166666668, PIC = 0.9995833333333334, ALK = 2300.0008333333335, O2 = 200.0 }
+
+[cases.mixed]
+temperature_C = 30.0
+reaction_par_uEin_m2_s = 0.0
+initial = { DIC = 2000.0, NO2 = 0.4, PIC = 2.0, ALK = 2300.0, O2 = 200.0 }
+final = { DIC = 2000.0008333333333, NO3 = 0.005, NO2 = 0.395, PIC = 1.9991666666666668, ALK = 2299.9966666666664, O2 = 200.0 }

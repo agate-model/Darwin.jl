@@ -94,6 +94,8 @@ function test_reference(model, ref, plankton, picoeuk)
         bacteria = names .== "Bact"
         @test speed.(ids[bacteria]) ≈ 0.028 .* volume[bacteria] .^ 0.39 rtol = 1e-12
         @test all(==(10), speed.((:POC, :PON, :POP, :POFe, :POSi)))
+        @test speed(:PIC) ≈ 15
+        @test iszero(speed(:ALK))
         @test iszero(speed(:FeT))
         @test iszero(biogeochemical_drift_velocity(model, Val(:POC)).w[1, 1, 1])
     end

@@ -1,0 +1,38 @@
+reference_sha256 = "b01b7a688aa03cd2d87e2593862fe11f87a9916d1b49d8172840e661463f3331"
+executable_sha256 = "f6f75d34e35c34038e78426a582ed53692962b1fb08bb980745815c56b727e8a"
+darwin_params_sha256 = "6f713979faf8f8158c0dd3c042db6bc973869d2ee9429589345880bad30a20d7"
+darwin_traits_sha256 = "b92371fa28872072091e66eb50c483e7d425d1352852c1bae25490bd229a9c42"
+
+# Use the scalar-light build from validation/darone/build.jl with all 19
+# cycling multipliers set to one. Start from the pinned input directory.
+# Set tRef and PTRACERS_ref from each case. Read the initial DARONE_LIGHT
+# record and the 3d MDS snapshot at 10800 s, also the next light input.
+[experiment]
+DarOne = "0.2.1"
+DARWIN_REV = "a3709ed096ea1309c32ee3385d71f19e6368f990"
+DARONE_CONFIG_REV = "4629088e1c0ea752ca820ae655a04588c25d0d50"
+build = "scalar-light"
+nenditer = 2
+writeBinaryPrec = 64
+useMNC = false
+darwin_chlInitBalanced = false
+PARconst = 0.0
+windconst = 0.0
+alpfe = 0.0
+wPIC_sink = 0.0
+Kdissc = 3.8580246913580247e-8
+
+# Set the four snapshot frequencies to -10800 s. Append gDAR17 and
+# gDAR18 to stream 5. The comparison uses stream 1 concentrations.
+[changed_input_sha256]
+"data.darwin" = "d2584f337ad61880e9f25e2436145df1568313b98e88a8e4c377448535bcbef0"
+"data.diagnostics" = "689d7486cdf6916be18b17609959d23fea16bf9d59a74d4293f72419754c6603"
+"data.pkg" = "eb61e94eb65f8462fc8c765354cb7db77ea6075b16832009ea00b1b60fa5e1ec"
+
+[cases.cold]
+data_sha256 = "e97ee945e83f65dbe7ab8da1b1174c4cb05911624c1a4b1df2baabc1b025dab2"
+data_ptracers_sha256 = "034dd49b5f1b1c544e86371b13517e652c77bd9f3290b926802f97b646bce150"
+
+[cases.mixed]
+data_sha256 = "001986ed3567ed3767c3b0c33f1bbcbdfa3ad5f407041fd3af8592153efa5029"
+data_ptracers_sha256 = "4b3bf764eac081c7ac3336c7b3e752f00e14be2824da313b9209969eb78cb712"

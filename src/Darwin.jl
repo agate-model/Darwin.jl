@@ -81,7 +81,10 @@ Oxygen has no biological tendency in this reduction.
 Bacteria retain 14% of uptake by default and return the remainder as DIC,
 ammonium, phosphate and dissolved iron.
 Local light inhibits both stages of nitrification, ammonium oxidation to
-nitrite and nitrite oxidation to nitrate.
+nitrite and nitrite oxidation to nitrate. Free calcite (`PIC`) dissolves
+independently of temperature. Each mole releases one mole of DIC and two
+equivalents of alkalinity. The partial alkalinity budget (`ALK`, mmol eq m⁻³)
+includes this gain and the loss of one equivalent per mole of nitrate produced.
 A fraction of dissolved phosphorus produced by grazing, mortality and particulate
 turnover enters coloured dissolved organic matter (CDOM, mmol P m⁻³).
 Degradation and light-driven bleaching return its C, N, P and Fe to the
@@ -97,7 +100,8 @@ auxiliary fields.
 
 On a grid with a vertical dimension, phototroph carbon and chlorophyll sink
 together. Bacteria also sink according to size. Zoo remains suspended.
-POC, PON, POP, POFe and POSi sink at 10 m day⁻¹. Boxes omit sinking by default.
+POC, PON, POP, POFe and POSi sink at 10 m day⁻¹. Free PIC sinks at 15 m day⁻¹.
+Boxes omit sinking by default.
 Pass `sinking_tracers=nothing` to disable sinking or a named tuple of tracer
 speeds in m s⁻¹ to replace the full set. Set `open_bottom=false` to taper
 the velocities to zero at the seafloor. Other keywords are forwarded to

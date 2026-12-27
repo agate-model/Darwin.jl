@@ -8,8 +8,11 @@ function test_recycling(model)
         )
     end
 
-    for (label, fixture) in
-        (("Nitrification", "darone-nitrification-v1"), ("CDOM", "darone-cdom-v1"))
+    for (label, fixture) in (
+        ("Nitrification", "darone-nitrification-v1"),
+        ("CDOM", "darone-cdom-v1"),
+        ("Free calcite", "darone-calcite-v1"),
+    )
         reference = load_fixture(joinpath(@__DIR__, "fixtures", fixture))
         @testset "$label: $name" for (name, case) in reference["cases"]
             test_pool_transfer(
@@ -103,8 +106,12 @@ function test_pool_transfer(model, case, step, par)
         change = value - initial[i]
         @test step * tendency[i] ≈ change atol = 8eps(initial[i]) rtol = 1e-12
     end
+    # Earlier turnover controls omit ALK. Only nitrate production changes it.
+    if !haskey(case["final"], "ALK")
+        @test tendency[indices.ALK] == -tendency[indices.NO3]
+    end
     @test all(
         iszero(tendency[i]) for
-        (pool, i) in pairs(indices) if !haskey(case["final"], string(pool))
+        (pool, i) in pairs(indices) if pool != :ALK && !haskey(case["final"], string(pool))
     )
 end

@@ -29,6 +29,12 @@ function sinking_speeds(grid, plankton_pfts, scalar_type)
 
     detritus = 10 / day
     return (;
-        speeds..., POC=detritus, PON=detritus, POP=detritus, POFe=detritus, POSi=detritus
+        speeds...,
+        PIC=15 / day,
+        POC=detritus,
+        PON=detritus,
+        POP=detritus,
+        POFe=detritus,
+        POSi=detritus,
     )
 end
