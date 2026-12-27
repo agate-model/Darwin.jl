@@ -287,6 +287,17 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
         don_remineralization=turnover(:DON, :NH4, :don_remineralization_rate),
         dop_remineralization=turnover(:DOP, :PO4, :dop_remineralization_rate),
         dofe_remineralization=turnover(:DOFe, :FeT, :dofe_remineralization_rate),
+        iron_scavenging=Loss(
+            ParticleScavenging();
+            source=:FeT,
+            particles=:POC,
+            bindings=(
+                rate=:iron_scavenging_rate,
+                exponent=:iron_scavenging_exponent,
+                ligand_concentration=:iron_ligand_concentration,
+                stability_constant=:iron_ligand_stability_constant,
+            ),
+        ),
         poc_solubilization=turnover(:POC, :DOC, :poc_solubilization_rate),
         pon_solubilization=turnover(:PON, :DON, :pon_solubilization_rate),
         pop_solubilization=turnover(:POP, dissolved_phosphorus, :pop_solubilization_rate),

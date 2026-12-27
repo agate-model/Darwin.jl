@@ -5,6 +5,9 @@ using Agate.Introspection:
 using Agate.ModelFamilies: component_definitions
 using Agate.Runtime: ode_problem
 using Darwin
+using Oceananigans: Bounded, Flat, RectilinearGrid
+using Oceananigans.Biogeochemistry: biogeochemical_drift_velocity
+using Oceananigans.Units: day
 using Test
 
 include(joinpath(@__DIR__, "..", "validation", "darone", "tracers.jl"))
@@ -57,7 +60,11 @@ include("phototrophy.jl")
     # Earlier controls were generated with GRAZEMAX set to zero.
     no_grazing = (dino_maximum_grazing_rate=0.0, zoo_maximum_grazing_rate=0.0)
     test_mortality(model, plankton, no_linear_mortality, no_quadratic_mortality, no_grazing)
-    test_recycling(Darwin.construct(; parameter_overrides=no_grazing))
+    # The earlier CDOM and microbial-loop runs used scav_rat = 0.
+    no_scavenging = (iron_scavenging_rate=0.0,)
+    test_recycling(
+        Darwin.construct(; parameter_overrides=(; no_grazing..., no_scavenging...))
+    )
 
     growth_model = Darwin.construct(;
         parameter_overrides=(;
@@ -66,5 +73,8 @@ include("phototrophy.jl")
     )
     test_phototrophy(growth_model, plankton, picoeuk)
     test_bacteria(growth_model)
-    test_microbial_loop(model)
+    test_microbial_loop(Darwin.construct(; parameter_overrides=no_scavenging))
+    test_iron(model)
 end
+
+include("column.jl")

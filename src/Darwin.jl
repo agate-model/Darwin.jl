@@ -4,10 +4,13 @@ A Julia implementation of the Darwin3 ecosystem model built with Agate.jl.
 module Darwin
 
 import Agate
-using Agate.Components: Plankton, Pool
+using Agate.Components: Plankton, Pool, component_diameters, component_state_tracers
 using Agate.Library.Allometry:
-    AllometricParam, PowerLaw, allometric_palatability_log_gaussian
-using Agate.ModelFamilies: AbstractModelFamily
+    AllometricParam,
+    PowerLaw,
+    allometric_palatability_log_gaussian,
+    allometric_scaling_power
+using Agate.ModelFamilies: AbstractModelFamily, component_definitions, default_plankton_pfts
 using Agate.Parameters: ConstructionParameter, DerivedDefault, InteractionMatrix, Parameter
 using Agate.Processes:
     CappedSum,
@@ -22,10 +25,12 @@ using Agate.Processes:
     Linear,
     LinearInhibition,
     LinearSaturation,
+    Loss,
     Monod,
     Mortality,
     NutrientLimitation,
     NutrientResponse,
+    ParticleScavenging,
     Photoacclimation,
     PreferentialGrazing,
     Products,
@@ -34,6 +39,7 @@ using Agate.Processes:
     Remineralization,
     Temperature,
     Wroblewski1977
+using Oceananigans.Grids: Flat, topology
 
 struct Follett2022 <: AbstractModelFamily end
 
@@ -64,6 +70,11 @@ Mortality supplies dissolved and particulate organic matter and particulate sili
 Particulate organic matter dissolves into organic pools that remineralize to
 DIC, ammonium, phosphate and dissolved iron. Particulate silica dissolves to
 silicate. These background rates depend on temperature.
+Ligand binding determines the free fraction of dissolved iron (`FeT`).
+Particle scavenging removes free iron at a rate that depends on `POC`.
+Set `iron_scavenging_rate` to zero to disable scavenging.
+Darwin and the matched DarOne runs omit the archived experiment's free iron
+cap (`DARWIN_MINFE`), so more dissolved iron can remain after large inputs.
 Bact growth requires DOC, DON, DOP and DOFe. Initialise the `O2` tracer
 (mmol O₂ m⁻³) to set an independent limit on bacterial production.
 Oxygen has no biological tendency in this reduction.
@@ -83,14 +94,31 @@ Supply `zoo_quadratic_mortality_rate` when changing the Zoo grid. Its default
 rates are positional, with specialists first and generalists last.
 Supply `temperature` (°C) and local `PAR` (µmol photons m⁻² s⁻¹) as Agate
 auxiliary fields.
-Keywords are forwarded to `Agate.Construction.construct`.
+
+On a grid with a vertical dimension, phototroph carbon and chlorophyll sink
+together. Bacteria also sink according to size. Zoo remains suspended.
+POC, PON, POP, POFe and POSi sink at 10 m day⁻¹. Boxes omit sinking by default.
+Pass `sinking_tracers=nothing` to disable sinking or a named tuple of tracer
+speeds in m s⁻¹ to replace the full set. Set `open_bottom=false` to taper
+the velocities to zero at the seafloor. Other keywords are forwarded to
+`Agate.Construction.construct`.
 """
-function construct(variant::Symbol=:Follett2022; kwargs...)
-    return Agate.Construction.construct(Follett2022(), variant; kwargs...)
+function construct(
+    variant::Symbol=:Follett2022;
+    grid=nothing,
+    plankton_pfts=(;),
+    scalar_type=nothing,
+    sinking_tracers=sinking_speeds(grid, plankton_pfts, scalar_type),
+    kwargs...,
+)
+    return Agate.Construction.construct(
+        Follett2022(), variant; grid, plankton_pfts, scalar_type, sinking_tracers, kwargs...
+    )
 end
 
 include("Follett2022/components.jl")
 include("Follett2022/processes.jl")
 include("Follett2022/parameters.jl")
+include("Follett2022/sinking.jl")
 
 end
