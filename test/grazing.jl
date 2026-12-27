@@ -43,6 +43,7 @@ function test_grazing(model, ref, plankton, no_linear_mortality, no_quadratic_mo
         no_linear_mortality...,
         no_quadratic_mortality...,
         acclimation_rate=0.0,
+        cocco_calcite_to_organic_carbon=0.0,
         iron_scavenging_rate=0.0,
     )
     grazing = Darwin.construct(; parameter_overrides=(; settings..., palatability=expected))
@@ -59,6 +60,24 @@ function test_grazing(model, ref, plankton, no_linear_mortality, no_quadratic_mo
             state[indices[Symbol(pool)]] = value
         end
         return state
+    end
+
+    @testset "Calcite release from Cocco" begin
+        case = box["cases"]["cocco"]
+        auxiliary = (temperature=case["temperature_C"], PAR=case["reaction_par_uEin_m2_s"])
+        # DarOne c05 with stock mortality and R_PICPOC, without and with grazing by c36.
+        for (zoo, expected_pic) in ((0.0, 0.007776), (0.4, 0.01719698611408256))
+            state = initial_state(case["initial"])
+            state[indices.Zoo_5] = zoo
+            run = ode_problem(model, state, step; auxiliary)
+            tendency = similar(state)
+            run.f(tendency, state, run.p, 0.0)
+            lost_carbon = -step * tendency[indices.Cocco_1_carbon]
+            @test step * tendency[indices.PIC] ≈ expected_pic rtol = 1e-12
+            @test expected_pic ≈ classes["R_PICPOC"][5] * lost_carbon rtol = 1e-12
+            @test iszero(tendency[indices.DIC])
+            @test iszero(tendency[indices.ALK])
+        end
     end
 
     # Compare both carbon sources directly. Only photosynthesis synthesizes pigment.
@@ -96,6 +115,7 @@ function test_grazing(model, ref, plankton, no_linear_mortality, no_quadratic_mo
         start = box["cases"]["picoeuk_rich"]
         history = box["history"]
         state = initial_state(start["initial"])
+        state[indices.O2] = 200.0
         auxiliary = (
             temperature=start["temperature_C"], PAR=start["reaction_par_uEin_m2_s"]
         )

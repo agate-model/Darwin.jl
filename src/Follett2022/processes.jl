@@ -68,8 +68,47 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
         ),
     )
 
+    oxygen_production = (PO4=FluxCoupling(; gains=(O2=:oxygen_per_phosphate,)),)
+    # Bacterial growth has its own oxygen limit, independent of the respiration threshold.
+    oxic = (oxygen=Threshold(>; any_of=(O2=:critical_oxygen,)),)
+    bacterial_respiration = FluxCoupling(;
+        losses=(O2=:oxygen_per_bacterial_carbon,), factors=oxic
+    )
+    # Bacteria share the low-oxygen products but have their own oxygen demand.
+    ammonium_release = CoupledProduct(
+        :NH4; factors=(oxygen=Threshold(>=; any_of=(O2=:critical_oxygen,)),)
+    )
+    nitrate = :denitrification_nitrate_per_phosphate
+    denitrification = FluxCoupling(;
+        losses=(NO3=nitrate,),
+        gains=(ALK=(nitrate, :alkalinity_per_nitrate),),
+        factors=(oxygen=Threshold(<; any_of=(O2=:critical_oxygen,)),),
+    )
+    bacterial_phosphate = CoupledProduct(:PO4; couplings=(; denitrification))
+    oxygen_demand = FluxCoupling(; losses=(O2=:oxygen_per_phosphate,), factors=oxic)
+    phosphate_release = CoupledProduct(
+        :PO4; couplings=(; oxic=oxygen_demand, denitrification)
+    )
+    din_couplings = (;
+        oxygen_production..., NO3=FluxCoupling(; gains=(ALK=:alkalinity_per_nitrate,))
+    )
+    # Calcite stays attached to Cocco during growth.
+    calcification = FluxCoupling(;
+        losses=(
+            DIC=:cocco_calcite_to_organic_carbon,
+            ALK=(:cocco_calcite_to_organic_carbon, :alkalinity_per_calcite),
+        ),
+    )
+
     function mixed_din_growth(
-        plankton; maximum_rate, q10, ammonium, nitrate, phosphate, iron
+        plankton;
+        maximum_rate,
+        q10,
+        ammonium,
+        nitrate,
+        phosphate,
+        iron,
+        couplings=din_couplings,
     )
         nutrients = NutrientLimitation(
             Liebig();
@@ -85,6 +124,7 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
             reference_resource=:DIC,
             additional_resources=(nitrogen=(:NH4, :NO2, :NO3), phosphorus=:PO4, iron=:FeT),
             factors=(; nutrients, temperature=temperature(q10)),
+            couplings,
             bindings=(; maximum_rate, pigment_bindings...),
         )
     end
@@ -141,6 +181,9 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
         )
     end
 
+    # Attached calcite follows gross Cocco carbon loss before the organic split.
+    calcite_release = (Cocco=FluxCoupling(; gains=(PIC=:cocco_calcite_to_organic_carbon,)),)
+
     function grazing(consumer, maximum_rate)
         return Consumption(
             PreferentialGrazing();
@@ -151,6 +194,7 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
             assimilation_basis=:consumer,
             fixed_links=true,
             factors=(temperature=temperature(:grazing_q10, :consumer),),
+            couplings=calcite_release,
             bindings=(;
                 maximum_rate,
                 half_saturation=:grazing_half_saturation,
@@ -168,6 +212,7 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
             formulation;
             plankton=keys(rates),
             factors=(temperature=temperature(:mortality_q10),),
+            couplings=calcite_release,
             bindings=(; rate=rates, minimum_biomass),
             products=organic_products(fraction; fraction_axes=(particulate=:plankton,)),
         )
@@ -185,7 +230,12 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
         driver=:PAR,
         bindings=(light_threshold=:nitrification_light_threshold,),
     )
-    turnover(source, destination, rate; factors=(temperature=recycling_temperature,)) =
+    # Only background turnover requires an available electron acceptor.
+    acceptors = (O2=:critical_oxygen, NO3=:critical_nitrate)
+    recycling_factors = (
+        temperature=recycling_temperature, acceptor=Threshold(>=; any_of=acceptors)
+    )
+    turnover(source, destination, rate; factors=recycling_factors) =
         Remineralization(Linear(); sources=source, destination, factors, bindings=(; rate))
 
     return (
@@ -209,6 +259,7 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
         ),
         cocco_growth=mixed_din_growth(
             :Cocco;
+            couplings=(; din_couplings..., DIC=calcification),
             maximum_rate=:cocco_maximum_photosynthetic_rate,
             q10=:cocco_q10,
             ammonium=:cocco_ammonium_half_saturation,
@@ -219,6 +270,7 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
         diazotroph_growth=Growth(
             photoacclimation;
             plankton=(:Diazo, :Tricho),
+            couplings=oxygen_production,
             reference_resource=:DIC,
             additional_resources=(nitrogen=ExternalSource(), phosphorus=:PO4, iron=:FeT),
             factors=(
@@ -231,6 +283,7 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
         diatom_growth=Growth(
             photoacclimation;
             plankton=:Diatom,
+            couplings=din_couplings,
             reference_resource=:DIC,
             additional_resources=(
                 nitrogen=(:NH4, :NO2, :NO3), phosphorus=:PO4, iron=:FeT, silicon=:SiO2
@@ -259,12 +312,18 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
                 nutrients=bacterial_substrates, temperature=temperature(:bacterial_q10)
             ),
             rate_limit=bacterial_oxygen_limit,
+            couplings=(Bact=bacterial_respiration,),
             bindings=(
                 maximum_rate=:bacterial_maximum_uptake_rate,
                 product_fraction=:bacterial_respired_fraction,
             ),
             products=Products((
-                inorganic=(carbon=:DIC, nitrogen=:NH4, phosphorus=:PO4, iron=:FeT),
+                inorganic=(
+                    carbon=:DIC,
+                    nitrogen=ammonium_release,
+                    phosphorus=bacterial_phosphate,
+                    iron=:FeT,
+                ),
             )),
         ),
         dino_grazing=grazing(:Dino, :dino_maximum_grazing_rate),
@@ -284,8 +343,8 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
             bacteria=:quadratic_mortality_rate,
         ),
         doc_remineralization=turnover(:DOC, :DIC, :doc_remineralization_rate),
-        don_remineralization=turnover(:DON, :NH4, :don_remineralization_rate),
-        dop_remineralization=turnover(:DOP, :PO4, :dop_remineralization_rate),
+        don_remineralization=turnover(:DON, ammonium_release, :don_remineralization_rate),
+        dop_remineralization=turnover(:DOP, phosphate_release, :dop_remineralization_rate),
         dofe_remineralization=turnover(:DOFe, :FeT, :dofe_remineralization_rate),
         iron_scavenging=Loss(
             ParticleScavenging();
@@ -303,6 +362,12 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
         pop_solubilization=turnover(:POP, dissolved_phosphorus, :pop_solubilization_rate),
         pofe_solubilization=turnover(:POFe, :DOFe, :pofe_solubilization_rate),
         silica_dissolution=turnover(:POSi, :SiO2, :silica_dissolution_rate),
+        calcite_dissolution=turnover(
+            :PIC,
+            CoupledProduct(:DIC; gains=(ALK=:alkalinity_per_calcite,)),
+            :calcite_dissolution_rate;
+            factors=(;),
+        ),
         cdom_degradation=turnover(:CDOM, cdom_release, :cdom_degradation_rate),
         cdom_bleaching=turnover(
             :CDOM,
@@ -314,7 +379,10 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
             :NH4, :NO2, :ammonium_oxidation_rate; factors=(light=nitrification_light,)
         ),
         nitrite_oxidation=turnover(
-            :NO2, :NO3, :nitrite_oxidation_rate; factors=(light=nitrification_light,)
+            :NO2,
+            CoupledProduct(:NO3; losses=(ALK=:alkalinity_per_nitrate,)),
+            :nitrite_oxidation_rate;
+            factors=(light=nitrification_light,),
         ),
     )
 end

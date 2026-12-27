@@ -1,4 +1,4 @@
-function test_phototrophy(model, plankton, picoeuk)
+function test_phototrophy(model, plankton, picoeuk, growth_overrides)
     (; classes, ids, photo) = plankton
 
     @testset "PicoEuk phototrophy" begin
@@ -16,9 +16,10 @@ function test_phototrophy(model, plankton, picoeuk)
             PO4=:PO4,
             FeT=:FeT,
         )
+        first_step_tracers = (; tracers..., O2=:O2, ALK=:ALK)
         indices = tracer_indices(model)
         initial = zeros(length(indices))
-        for (name, tracer) in pairs(tracers)
+        for (name, tracer) in pairs(first_step_tracers)
             initial[indices[tracer]] = first(picoeuk["state"][string(name)])
         end
 
@@ -26,14 +27,14 @@ function test_phototrophy(model, plankton, picoeuk)
         problem = ode_problem(model, initial, step; auxiliary)
         tendency = similar(problem.u0)
         problem.f(tendency, problem.u0, problem.p, 0.0)
-        for (name, tracer) in pairs(tracers)
+        for (name, tracer) in pairs(first_step_tracers)
             before, after = picoeuk["state"][string(name)]
             change = step * tendency[indices[tracer]]
             @test change ≈ after - before atol = 8eps(before) rtol = 1e-12
         end
         @test all(
             iszero(tendency[i]) for
-            (tracer, i) in pairs(indices) if tracer ∉ values(tracers)
+            (tracer, i) in pairs(indices) if tracer ∉ values(first_step_tracers)
         )
 
         for name in ("c03", "c04")
@@ -128,6 +129,7 @@ function test_phototrophy(model, plankton, picoeuk)
                 for (pool, uptake) in case["uptake"]
                     @test -tendency[indices[Symbol(pool)]] ≈ uptake rtol = 1e-12
                 end
+                @test tendency[indices.ALK] ≈ case["uptake"]["NO3"] rtol = 1e-12
                 for (carbon, pigment) in ((:c03, :Chl03), (:c04, :Chl04))
                     growth = tendency[indices[tracers[carbon]]]
                     @test growth ≈ case["production"][string(carbon)] rtol = 1e-12
@@ -200,7 +202,9 @@ function test_phototrophy(model, plankton, picoeuk)
             carbon = indices[Symbol(member, :_carbon)]
             pigment = indices[Symbol(member, :_chlorophyll)]
             start = zeros(length(indices))
-            start[indices.DIC] = boxes["initial"]["DIC"]
+            for pool in (:DIC, :O2, :ALK, :PIC)
+                start[indices[pool]] = boxes["initial"][string(pool)]
+            end
             start[carbon] = boxes["initial"]["carbon"]
             start[pigment] = case["initial_chlorophyll"]
             tendency = similar(start)
@@ -217,8 +221,11 @@ function test_phototrophy(model, plankton, picoeuk)
             end
             change = step * tendency[pigment]
             @test change ≈ case["chlorophyll"] - case["initial_chlorophyll"] rtol = 1e-12
-            # Exclude the separate calcification flux in the Cocco reference.
-            @test -tendency[indices.DIC] ≈ case["production"] rtol = 1e-12
+            dic_uptake = case["production"] + case["calcification"]
+            @test -tendency[indices.DIC] ≈ dic_uptake rtol = 1e-12
+            @test tendency[indices.ALK] ≈ case["alkalinity"] rtol = 1e-12
+            @test tendency[indices.O2] ≈ case["oxygen"] rtol = 1e-12
+            @test iszero(tendency[indices.PIC])
             for (pool, uptake) in case["uptake"]
                 @test -tendency[indices[Symbol(pool)]] ≈ uptake rtol = 1e-12
             end
@@ -227,9 +234,13 @@ function test_phototrophy(model, plankton, picoeuk)
 
     @testset "All 31 phototrophs without grazing or calcification" begin
         box = load_fixture(joinpath(@__DIR__, "fixtures", "darone-phototrophs-v1"))
+        # This DarOne run sets a_R_PICPOC(4) to zero.
+        without_calcification = Darwin.construct(;
+            parameter_overrides=(; growth_overrides..., cocco_calcite_to_organic_carbon=0.0)
+        )
         drivers = (temperature=box["temperature_C"], PAR=box["reaction_par_uEin_m2_s"])
         step = box["step_seconds"]
-        indices = tracer_indices(model)
+        indices = tracer_indices(without_calcification)
         carbon = [indices[Symbol(name, :_carbon)] for name in ids[photo]]
         pigment = [indices[Symbol(name, :_chlorophyll)] for name in ids[photo]]
         start = zeros(length(indices))
@@ -239,7 +250,7 @@ function test_phototrophy(model, plankton, picoeuk)
             start[indices[Symbol(pool)]] = concentration
         end
 
-        run = ode_problem(model, start, step; auxiliary=drivers)
+        run = ode_problem(without_calcification, start, step; auxiliary=drivers)
         tendency = similar(start)
         run.f(tendency, run.u0, run.p, 0.0)
         for i in eachindex(carbon)
@@ -251,6 +262,8 @@ function test_phototrophy(model, plankton, picoeuk)
         for (pool, uptake) in box["uptake"]
             @test -tendency[indices[Symbol(pool)]] ≈ uptake rtol = 1e-12
         end
+        @test tendency[indices.ALK] ≈ box["uptake"]["NO3"] rtol = 1e-12
+        @test tendency[indices.O2] ≈ 170 * box["uptake"]["PO4"] rtol = 1e-12
         biomass_nitrogen = sum(tendency[carbon] .* classes["R_NC"][photo])
         din = tendency[indices.NH4] + tendency[indices.NO2] + tendency[indices.NO3]
         @test biomass_nitrogen + din ≈ box["Nfix"] rtol = 1e-12

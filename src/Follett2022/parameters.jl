@@ -25,6 +25,14 @@ using Oceananigans.Units: day, second
     )
 end
 
+# DarOne uses the same oxygen cost for every bacterial size class.
+function Agate.Parameters.prepare_default(
+    ::Val{:bacterial_oxygen_yield}, ::Follett2022, layout, parameter
+)
+    shape = parameter.storage_shape
+    return params -> fill(inv(params.oxygen_per_bacterial_carbon), shape)
+end
+
 function Agate.Parameters.parameter_definitions(::Follett2022)
     function volume_law(prefactor, exponent)
         law = AllometricParam(PowerLaw(); prefactor, exponent)
@@ -167,7 +175,15 @@ function Agate.Parameters.parameter_definitions(::Follett2022)
         dofe_half_saturation=volume_law(7.876638e-5, 0.65),
         bacterial_q10=Parameter(exp(10 * 0.0438)),
         bacterial_respired_fraction=Parameter(1 - 0.14), # DarOne YIELD = 0.14
-        bacterial_oxygen_yield=Parameter(106 / 467), # mmol C per mmol O₂
+        oxygen_per_bacterial_carbon=Parameter(467 / 106),
+        bacterial_oxygen_yield=Parameter(
+            DerivedDefault(
+                Val(:bacterial_oxygen_yield); deps=(:oxygen_per_bacterial_carbon,)
+            ),
+        ),
+        critical_oxygen=Parameter(6.0), # mmol O₂ m⁻³
+        critical_nitrate=Parameter(0.01), # mmol N m⁻³
+        denitrification_nitrate_per_phosphate=Parameter(104.0),
         oxygen_uptake_coefficient=Parameter(290.82 / day),
         feeding_traits...,
         palatability=Parameter(
@@ -204,6 +220,11 @@ function Agate.Parameters.parameter_definitions(::Follett2022)
         pop_solubilization_rate=Parameter(1 / (30 * day)),
         pofe_solubilization_rate=Parameter(1 / (30 * day)),
         silica_dissolution_rate=Parameter(1.5432e-7 / second),
+        oxygen_per_phosphate=Parameter(170.0),
+        cocco_calcite_to_organic_carbon=Parameter(0.8),
+        calcite_dissolution_rate=Parameter(1 / (300 * day)),
+        alkalinity_per_calcite=Parameter(2.0),
+        alkalinity_per_nitrate=Parameter(1.0),
         # DarOne scav_rat × scav_inter at 1 mmol C m⁻³ of POC.
         iron_scavenging_rate=Parameter(0.2 * 9.14351851851e-7 / second),
         iron_scavenging_exponent=Parameter(0.58),
