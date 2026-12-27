@@ -161,6 +161,9 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
         )
     end
 
+    # Attached calcite follows gross Cocco carbon loss before the organic split.
+    calcite_release = (Cocco=FluxCoupling(; gains=(PIC=:cocco_calcite_to_organic_carbon,)),)
+
     function grazing(consumer, maximum_rate)
         return Consumption(
             PreferentialGrazing();
@@ -171,6 +174,7 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
             assimilation_basis=:consumer,
             fixed_links=true,
             factors=(temperature=temperature(:grazing_q10, :consumer),),
+            couplings=calcite_release,
             bindings=(;
                 maximum_rate,
                 half_saturation=:grazing_half_saturation,
@@ -188,6 +192,7 @@ function Agate.ModelFamilies.process_definitions(::Follett2022)
             formulation;
             plankton=keys(rates),
             factors=(temperature=temperature(:mortality_q10),),
+            couplings=calcite_release,
             bindings=(; rate=rates, minimum_biomass),
             products=organic_products(fraction; fraction_axes=(particulate=:plankton,)),
         )

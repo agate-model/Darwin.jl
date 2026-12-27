@@ -88,8 +88,9 @@ of alkalinity (`ALK`, mmol eq m⁻³) per mole and nitrate production removes on
 Cocco forms 0.8 moles of attached calcite per mole of organic carbon produced.
 Set `cocco_calcite_to_organic_carbon` to zero to disable calcification.
 Each mole of calcite formed consumes one mole of DIC and two equivalents of
-alkalinity. Dissolution of free calcite (`PIC`) reverses these changes
-independently of temperature. Release of attached calcite into `PIC` is omitted.
+alkalinity. Grazing and mortality release the calcite attached to lost Cocco
+biomass into free calcite (`PIC`). Dissolution of `PIC` restores DIC and
+alkalinity independently of temperature.
 A fraction of dissolved phosphorus produced by grazing, mortality and particulate
 turnover enters coloured dissolved organic matter (CDOM, mmol P m⁻³).
 Degradation and light-driven bleaching return its C, N, P and Fe to the
