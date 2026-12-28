@@ -1,5 +1,6 @@
 using NCDatasets
 using Plots
+using Statistics
 
 # DarOne supplies X and Y indices, without longitude or latitude coordinates.
 function box_grid(cells, values)
@@ -125,9 +126,103 @@ function figures(file; supplement=false)
     end
 end
 
+# Boxes show the interquartile range and median. Each point is a complete sweep.
+function benchmark_figure(file)
+    NCDataset(file) do ds
+        get(ds.attrib, "complete", 0) == 1 || error("Incomplete benchmark")
+        native, model = ds["loop"][:, :], ds["darwin"][:, :]
+        batches, sweeps = size(native)
+        width, steps = ds.attrib["batch_size"], ds.attrib["steps"]
+        temperature = ds["temperature"][:]
+        per_step(t) = vec(sum(t; dims=1)) .* (1e6 / (width * batches * steps))
+        a, b = per_step(native), per_step(model)
+        ratio = ds["ratio"][:]
+        rounded(x) = round(x; digits=3)
+        navy, orange, teal = "#205782", "#B44913", "#077568"
+        style = (; legend=false, titlefontsize=11, gridalpha=0.15, margin=4Plots.mm)
+        times = plot(;
+            title="A   Warm integration time",
+            ylabel="µs per box per step",
+            xticks=(
+                [1, 2],
+                ["MITgcm  $(rounded(median(a)))", "Darwin.jl  $(rounded(median(b)))"],
+            ),
+            xlims=(0.5, 2.5),
+            xgrid=false,
+            style...,
+        )
+        offsets = sweeps == 1 ? [0.0] : range(-0.09, 0.09; length=sweeps)
+        for (i, values, color) in ((1, a, navy), (2, b, orange))
+            low, mid, high = quantile(values, [0.25, 0.5, 0.75])
+            x = [i - 0.21, i + 0.21]
+            plot!(times, x, [high, high]; fillrange=low, fillalpha=0.2, color, linewidth=0)
+            plot!(times, x, [mid, mid]; color, linewidth=3)
+            scatter!(times, i .+ offsets, values; color, markersize=3)
+        end
+        label = "Darwin.jl / MITgcm"
+        description = "Median $(rounded(median(ratio)))"
+        if haskey(ds.attrib, "median_interval")
+            lo, hi = ds.attrib["median_interval"]
+            description *= "   [$(rounded(lo)), $(rounded(hi))]"
+        end
+        paired = plot(;
+            title="B   $description",
+            xlabel="Paired sweep",
+            ylabel=label,
+            xticks=1:cld(sweeps, 12):sweeps,
+            xlims=(0.5, sweeps + 0.5),
+            xgrid=false,
+            style...,
+        )
+        if haskey(ds.attrib, "median_interval")
+            hspan!(paired, [lo, hi]; color=teal, alpha=0.18)
+        end
+        hline!(paired, [1.0]; color=:grey, linestyle=:dash)
+        hline!(paired, [median(ratio)]; color=teal, linewidth=2)
+        scatter!(paired, 1:sweeps, ratio; color=teal)
+        # Each batch has a fixed set of cells. Exclude padding from the temperature summary.
+        t = median.(Iterators.partition(temperature, width))
+        spreads = [quantile(r, [0.25, 0.5, 0.75]) for r in eachrow(model ./ native)]
+        center = getindex.(spreads, 2)
+        bands = plot(
+            [t t]',
+            [first.(spreads) last.(spreads)]';
+            color="#81a8c4",
+            title="C   Batch ratios across surface conditions",
+            xlabel="Batch median temperature (°C)",
+            ylabel=label,
+            style...,
+        )
+        scatter!(bands, t, center; color=navy, markersize=2, markerstrokewidth=0)
+        hline!(bands, [1.0]; color=:grey, linestyle=:dash)
+        note = if haskey(ds.attrib, "median_interval")
+            "Shading shows the nominal ≥95% confidence interval."
+        else
+            "No confidence interval below six sweeps."
+        end
+        heading = "Single-thread Euler integration   |   $(length(temperature)) boxes   |   $steps steps of $(ds.attrib["step_seconds"]) s"
+        panels = plot(
+            times,
+            paired,
+            bands;
+            layout=@layout([a b; c]),
+            size=(970, 690),
+            plot_title="$heading\nBoxes and bars show the middle 50%. $note",
+            plot_titlefontsize=11,
+            plot_titlevspan=0.1,
+        )
+        return savefig(panels, splitext(file)[1] * "-benchmark.pdf")
+    end
+end
+
 if abspath(PROGRAM_FILE) == @__FILE__
-    length(ARGS) == 1 ||
-        (length(ARGS) == 2 && ARGS[2] == "--supplement") ||
-        error("Usage: julia --project=paper paper/figures.jl RESULTS.nc [--supplement]")
-    figures(first(ARGS); supplement=length(ARGS) == 2)
+    if length(ARGS) == 2 && ARGS[2] == "--benchmark"
+        benchmark_figure(first(ARGS))
+    elseif length(ARGS) == 1 || (length(ARGS) == 2 && ARGS[2] == "--supplement")
+        figures(first(ARGS); supplement=length(ARGS) == 2)
+    else
+        error(
+            "Usage: julia --project=paper paper/figures.jl RESULTS.nc [--supplement|--benchmark]",
+        )
+    end
 end

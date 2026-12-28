@@ -1,6 +1,8 @@
 # Run from a fresh Julia process. The reference executable is built separately.
 const load_start = time_ns()
 using BenchmarkTools
+using Random
+using Statistics
 include("global_boxes.jl")
 const load_seconds = (time_ns() - load_start) / 1e9
 
@@ -18,35 +20,6 @@ function native_timers(path)
     return (; loop=seconds("MAIN_DO_LOOP"), biology=seconds("DARWIN_FORCING"))
 end
 
-function benchmark_darone!(output, timers, reference, input, experiment)
-    (; config, traits, palatability) = reference
-    Threads.@threads :greedy for i in eachindex(timers)
-        columns = i:length(timers):length(input.cells)
-        result = native_boxes(
-            config,
-            traits,
-            palatability,
-            input.initial[:, columns],
-            input.temperature[columns],
-            input.par[columns],
-            experiment;
-            inspect_log=path -> (timers[i] = native_timers(path)),
-        )
-        for key in keys(output)
-            @views output[key][:, columns] .= result[key]
-        end
-    end
-    return nothing
-end
-
-function benchmark_darwin!(output, drivers, permutation, input, experiment)
-    Threads.@threads :greedy for i in eachindex(drivers)
-        columns = i:length(drivers):length(input.cells)
-        julia_boxes!(output, drivers[i], permutation, input, columns, experiment)
-    end
-    return nothing
-end
-
 function report_memory()
     if Sys.islinux() && isfile("/proc/self/status")
         rss = match(r"VmRSS:\s*(\d+) kB", read("/proc/self/status", String))
@@ -58,101 +31,236 @@ function report_memory()
     )
 end
 
-function measure_boxes(reference, model, mapping, surface, workers, experiment, samples)
-    # Each worker receives one full native tile distributed across temperature strata.
-    boxes = reference.batch_size * workers
-    boxes <= length(surface.cells) || error("More boxes requested than available")
-    input = box_input(boxes, true, surface)
-    darone = box_output(input.initial)
-    darwin = box_output(input.initial)
-    permutation = mapping.permutation
-    timers = fill((; loop=0.0, biology=0.0), workers)
-    setup = @elapsed drivers = [box_problem(model) for _ in 1:workers]
-    println("\n$workers worker(s), $boxes boxes × $(experiment.steps) steps")
-    println("Julia worker setup = $setup s")
-
-    # BenchmarkTools warms the Julia path. Warm the external driver separately.
-    benchmark_darone!(darone, timers, reference, input, box_experiment("all"))
-    native = map(1:samples) do _
-        wall = @elapsed benchmark_darone!(darone, timers, reference, input, experiment)
-        # Use the slowest concurrent process. Summing the workers counts time twice.
-        return (;
-            wall, loop=maximum(t -> t.loop, timers), biology=maximum(t -> t.biology, timers)
-        )
-    end
-    trial = @benchmark benchmark_darwin!(
-        $darwin, $drivers, $permutation, $input, $experiment
-    ) evals = 1 samples = samples seconds = 86400
-    length(trial) == samples || error("Incomplete BenchmarkTools trial")
-    check_boxes((; darone, darwin), input, mapping.tracers)
-
-    estimate = median(trial)
-    julia = time(estimate) / 1e9
-    wall = median(getproperty.(native, :wall))
-    loop = median(getproperty.(native, :loop))
-    biology = median(getproperty.(native, :biology))
-    println("Median of $samples samples in seconds")
-    println("DarOne with process launch, I/O and checks = $wall")
-    println(
-        "MITgcm worker maxima by section, MAIN_DO_LOOP = $loop, DARWIN_FORCING = $biology"
-    )
-    println("Darwin.jl integration = $julia, including GC = $(gctime(estimate) / 1e9)")
-    println("Julia minimum allocation count = $(allocs(trial)), bytes = $(memory(trial))")
-    println("Darwin.jl / MITgcm main loop wall time = $(round(julia / loop; digits=3))")
-    println(
-        "Throughput in box steps/s, Darwin.jl = $(boxes * experiment.steps / julia), MITgcm = $(boxes * experiment.steps / loop)",
-    )
-    return (; julia, loop)
+# Record compilation inside the timed solve, excluding the benchmark harness.
+function timed_solve!(output, problems, permutation, compiled)
+    stats = @timed solve_batches!(output, problems, permutation)
+    return compiled[] = stats.compile_time
 end
 
-function benchmark_boxes(directory, days, samples)
+function measure_pair(reference, model, permutation, input, experiment, julia_first)
+    (; config, traits, palatability) = reference
+    (; initial, temperature, par) = input
+    darwin = box_output(initial)
+    setup = @elapsed problems = box_batches(model, permutation, input, experiment, 1)
+    compiled = Ref(0.0)
+    bench = @benchmarkable timed_solve!($darwin, $problems, $permutation, $compiled) evals =
+        1 samples = 1
+    # The caller warms this exact path once. Each measured pair advances each model once.
+    timers = Ref((; loop=0.0, biology=0.0))
+    if julia_first
+        trial = run(bench; warmup=false)
+    end
+    wall = @elapsed darone = native_boxes(
+        config,
+        traits,
+        palatability,
+        initial,
+        temperature,
+        par,
+        experiment;
+        inspect_log=path -> (timers[] = native_timers(path)),
+    )
+    if !julia_first
+        trial = run(bench; warmup=false)
+    end
+    times = (;
+        darwin=time(trial) / 1e9,
+        timers[]...,
+        wall,
+        setup,
+        compile=compiled[],
+        gc=gctime(trial) / 1e9,
+        bytes=memory(trial),
+        allocations=allocs(trial),
+    )
+    return (; darone, darwin), times
+end
+
+# Central distribution-free interval for the median of independent paired sweeps.
+# For 12 sweeps the third and tenth order statistics give 96.14% coverage.
+function median_interval(ratios)
+    n = length(ratios)
+    n < 6 && return nothing
+    ordered = sort(ratios)
+    # At most 2.5% in either tail of Binomial(n, 1/2).
+    limit = big(2)^n ÷ 40
+    tail = zero(BigInt)
+    for k in 1:n
+        tail += binomial(big(n), k - 1)
+        if tail > limit
+            return (ordered[k - 1], ordered[n - k + 2])
+        end
+    end
+end
+
+function tile_input(input, columns, width)
+    # Repeat from the start of the final partial tile in both implementations.
+    selected = columns[mod1.(1:width, length(columns))]
+    return (;
+        initial=input.initial[:, selected],
+        temperature=input.temperature[selected],
+        par=input.par[selected],
+        cells=input.cells[selected],
+    )
+end
+
+function benchmark_sweeps(ds, reference, model, mapping, input, experiment, samples)
+    (; batch_size) = reference
+    tiles = collect(Iterators.partition(eachindex(input.cells), batch_size))
+    batches = length(tiles)
+    println(
+        "$(length(input.cells)) cells, $batches batches × $batch_size boxes × $(experiment.steps) steps",
+    )
+    warm = tile_input(input, first(tiles), batch_size)
+    pair, timings = measure_pair(
+        reference, model, mapping.permutation, warm, experiment, true
+    )
+    check_boxes(pair, warm, mapping.tracers)
+    println("Full batch warm-up complete. Paired sweeps to run = $samples.")
+    flush(stdout)
+    results = (; darone=box_output(input.initial), darwin=box_output(input.initial))
+    seed = 20261228
+    rng = Xoshiro(seed)
+    ds.attrib["seed"] = seed
+    ds.attrib["batch_size"] = batch_size
+    ds.attrib["steps"] = experiment.steps
+    ds.attrib["step_seconds"] = STEP_SECONDS
+    defVar(ds, "cell", Int32.(input.cells), ("cell",))
+    defVar(ds, "temperature", input.temperature, ("cell",))
+    defDim(ds, "batch", batches)
+    defDim(ds, "sweep", samples)
+    for name in keys(timings)
+        units = name in (:bytes, :allocations) ? String(name) : "s"
+        defVar(ds, String(name), Float64, ("batch", "sweep"); attrib=Dict("units" => units))
+    end
+    for name in ("position", "darwin_first")
+        defVar(ds, name, Int32, ("batch", "sweep"))
+    end
+
+    ratios = Float64[]
+    darwin_first = isodd.(1:batches)
+    for sweep in 1:samples
+        # Reverse each batch's order on the next sweep, and randomise batch traversal.
+        if isodd(sweep)
+            shuffle!(rng, darwin_first)
+        else
+            darwin_first .= .!darwin_first
+        end
+        order = randperm(rng, batches)
+        times = map(_ -> zeros(batches), timings)
+        for i in order
+            columns = tiles[i]
+            batch = tile_input(input, columns, batch_size)
+            outputs, sample = measure_pair(
+                reference, model, mapping.permutation, batch, experiment, darwin_first[i]
+            )
+            for key in keys(times)
+                times[key][i] = sample[key]
+            end
+            # Padding costs time but contributes no additional validation cells.
+            for name in keys(results), key in keys(outputs[name])
+                @views results[name][key][:, columns] .= outputs[name][key][
+                    :, 1:length(columns)
+                ]
+            end
+        end
+        check_boxes(results, input, mapping.tracers)
+        for key in keys(times)
+            ds[String(key)][:, sweep] = times[key]
+        end
+        ds["position"][:, sweep] = invperm(order)
+        ds["darwin_first"][:, sweep] = darwin_first
+        NCDatasets.sync(ds)
+        julia, loop = sum(times.darwin), sum(times.loop)
+        push!(ratios, julia / loop)
+        if any(>(0), times.compile)
+            @warn "Compilation occurred in measured solves. Review the compile variable before reporting timings." sweep
+        end
+        println(
+            "Sweep $sweep/$samples   Darwin.jl = $julia s   MAIN_DO_LOOP = $loop s   ratio = $(last(ratios))",
+        )
+        println(
+            "Julia compilation during integration = $(sum(times.compile)) s, GC = $(sum(times.gc)) s",
+        )
+        println(
+            "DarOne including launch, I/O and checks = $(sum(times.wall)) s, nested DARWIN_FORCING = $(sum(times.biology)) s",
+        )
+        flush(stdout)
+    end
+    defVar(ds, "ratio", ratios, ("sweep",))
+    println("Median paired Darwin.jl / MAIN_DO_LOOP = $(median(ratios))")
+    interval = median_interval(ratios)
+    if !isnothing(interval)
+        ds.attrib["median_interval"] = collect(interval)
+        println("Distribution-free median interval (at least 95%) = $interval")
+    end
+    ds.attrib["julia_peak_rss_mib"] = Sys.maxrss() / 2^20
+    ds.attrib["complete"] = 1
+    return nothing
+end
+
+function benchmark_boxes(directory, days, samples, path)
+    Threads.nthreads() == 1 || error("Run the benchmark with --threads=1")
     days > 0 && samples > 0 || error("Days and samples must be positive integers")
+    ispath(path) && error("Choose a new results file, $path already exists")
+    isdir(dirname(abspath(path))) || error("Missing output directory for $path")
     steps = days * (86400 ÷ STEP_SECONDS)
     experiment = (; steps, interval=steps, periods=1)
     println(
-        "Julia $VERSION on $(Sys.CPU_NAME), -O$(Base.JLOptions().opt_level), $(Threads.nthreads()) threads, dt = $STEP_SECONDS s",
+        "Julia $VERSION on $(Sys.CPU_NAME), -O$(Base.JLOptions().opt_level), one thread, dt = $STEP_SECONDS s",
     )
     println("Package and script loading = $load_seconds s")
     config, metadata = box_reference(directory)
-    prep = @elapsed surface = surface_boxes()
+    batch_size = metadata["batch_size"]
+    prep = @elapsed begin
+        surface = surface_boxes()
+        # Stable temperature bands across sweeps, including the two extremes.
+        sort!(surface.cells; by=i -> surface.temperature[i])
+        input = box_input(batch_size, false, surface)
+    end
     construction = @elapsed model = box_model()
     mapping = box_mapping(model, metadata)
     (; palatability) = mapping
     traits = feeding_traits(config, palatability)
-    reference = (; config, traits, palatability, batch_size=metadata["batch_size"])
+    reference = (; config, traits, palatability, batch_size)
     println("Surface data preparation = $prep s, model construction = $construction s")
-    input = box_input(1, true, surface)
-    output = box_output(input.initial)
-    first_step = @elapsed julia_boxes!(
-        output, box_problem(model), mapping.permutation, input, 1:1, box_experiment("all")
-    )
-    println("Julia ODE setup and first update including compilation = $first_step s")
-    for workers in unique((1, Threads.nthreads()))
-        times = measure_boxes(
-            reference, model, mapping, surface, workers, experiment, samples
-        )
-        if workers == Threads.nthreads()
-            # Scale by complete native tiles and by the longest Julia chunk.
-            cells = length(surface.cells)
-            factor = box_experiment("ten-year").steps / steps / 3600
-            native_hours = factor * cld(cells, workers * reference.batch_size) * times.loop
-            julia_hours = factor * cld(cells, workers) / reference.batch_size * times.julia
-            println(
-                "Projected ten-year integration for $cells boxes from loop timings, excluding setup and final NetCDF output",
-            )
-            println(
-                "DarOne ≈ $(round(native_hours; digits=2)) h, Darwin.jl ≈ $(round(julia_hours; digits=2)) h, total ≈ $(round(native_hours + julia_hours; digits=2)) h",
-            )
-        end
+    one = tile_input(input, 1:1, 1)
+    output = box_output(one.initial)
+    first_step = @timed begin
+        problems = box_batches(model, mapping.permutation, one, box_experiment("all"), 1)
+        solve_batches!(output, problems, mapping.permutation)
     end
+    println(
+        "SciML setup and first Euler update = $(first_step.time) s, including $(first_step.compile_time) s of compilation",
+    )
+    NCDataset(path, "c") do ds
+        ds.attrib["julia_version"] = string(VERSION)
+        ds.attrib["cpu"] = Sys.cpu_info()[1].model
+        ds.attrib["julia_cpu_target"] = Sys.CPU_NAME
+        ds.attrib["Agate"] = TOML.parsefile(joinpath(@__DIR__, "Project.toml"))["sources"]["Agate"]["rev"]
+        ds.attrib["timing"] = "darwin = SciML integration, loop = MITgcm MAIN_DO_LOOP, biology = nested DARWIN_FORCING, wall = DarOne including launch, I/O and checks"
+        ds.attrib["opt_level"] = Int(Base.JLOptions().opt_level)
+        ds.attrib["load_seconds"] = load_seconds
+        ds.attrib["construction_seconds"] = construction
+        ds.attrib["first_update_seconds"] = first_step.time
+        ds.attrib["first_compile_seconds"] = first_step.compile_time
+        for (key, value) in metadata["sources"]
+            ds.attrib[key] = value
+        end
+        return benchmark_sweeps(ds, reference, model, mapping, input, experiment, samples)
+    end
+    println("Saved $path")
     return report_memory()
 end
 
 if abspath(PROGRAM_FILE) == @__FILE__
-    1 <= length(ARGS) <= 3 || error(
-        "Usage: julia --threads=N --project=paper paper/benchmark.jl DIRECTORY [DAYS] [SAMPLES]",
+    1 <= length(ARGS) <= 4 || error(
+        "Usage: julia --threads=1 --project=paper paper/benchmark.jl DIRECTORY [DAYS] [SAMPLES] [RESULTS.nc]",
     )
     benchmark_boxes(
-        first(ARGS), parse(Int, get(ARGS, 2, "10")), parse(Int, get(ARGS, 3, "3"))
+        first(ARGS),
+        parse(Int, get(ARGS, 2, "10")),
+        parse(Int, get(ARGS, 3, "12")),
+        get(ARGS, 4, joinpath(first(ARGS), "benchmark.nc")),
     )
 end

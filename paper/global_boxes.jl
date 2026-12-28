@@ -3,6 +3,16 @@ using Agate.Runtime: ode_problem
 import DarOne
 using Darwin
 using NCDatasets
+using OrdinaryDiffEqLowOrderRK: Euler
+using SciMLBase:
+    ODEProblem,
+    EnsembleProblem,
+    EnsembleThreads,
+    EnsembleSerial,
+    DiscreteCallback,
+    solve,
+    successful_retcode,
+    derivative_discontinuity!
 
 include(joinpath(@__DIR__, "..", "validation", "darone", "fixtures.jl"))
 include("darone.jl")
@@ -98,11 +108,11 @@ function box_mapping(model, metadata)
     return (; tracers, permutation, palatability, generated=web.matrix, original)
 end
 
-function box_problem(model)
+function box_problem(model, stop)
     temperature = Ref(15.0)
     par = Ref(15.0)
     auxiliary = (temperature=t -> temperature[], PAR=t -> par[])
-    problem = ode_problem(model, zeros(101), 10.0 * MODEL_YEAR; auxiliary)
+    problem = ode_problem(model, zeros(101), stop; auxiliary)
     return (; problem, temperature, par)
 end
 
@@ -110,39 +120,75 @@ function box_output(initial)
     return (; first_step=similar(initial), average=similar(initial), final=similar(initial))
 end
 
-function julia_boxes!(output, drivers, permutation, input, columns, experiment)
-    (; problem, temperature, par) = drivers
-    (; steps, interval, periods) = experiment
-    state = similar(problem.u0)
-    stock = similar(state)
-    tendency = similar(state)
-    total = similar(state)
-    samples = interval * periods
-    for j in columns
-        temperature[] = input.temperature[j]
-        par[] = input.par[j]
-        for (i, k) in enumerate(permutation)
-            state[k] = input.initial[i, j]
-        end
-        fill!(total, 0)
-        for step in 1:steps
-            # MITgcm's positive-frequency TRAC diagnostics sample before the update.
-            if step > steps - samples
-                total .+= state
+function box_batches(model, permutation, input, experiment, workers)
+    # Each ensemble member advances independent columns using the same fixed clock.
+    stop = Float64(experiment.steps * STEP_SECONDS)
+    samples = experiment.interval * experiment.periods
+    start = stop - samples * STEP_SECONDS
+    order = invperm(permutation)
+    function observe!(integrator)
+        # MITgcm averages the state before each update.
+        integrator.p.total .+= integrator.uprev
+        return derivative_discontinuity!(integrator, false)
+    end
+    callback = DiscreteCallback(
+        (u, t, integrator) -> t > start, observe!; save_positions=(false, false)
+    )
+    return map(1:min(workers, length(input.cells))) do i
+        columns = i:workers:length(input.cells)
+        initial = input.initial[order, columns]
+        (; problem, temperature, par) = box_problem(model, stop)
+        stock = similar(problem.u0)
+        tendency = similar(stock)
+        function rates!(du, u, p, t)
+            for (k, j) in enumerate(columns)
+                temperature[] = input.temperature[j]
+                par[] = input.par[j]
+                # Only rate inputs are clipped. The state remains signed.
+                @views stock .= max.(u[:, k], 0.0)
+                problem.f(tendency, stock, problem.p, t)
+                @views du[:, k] .= tendency
             end
-            # Darwin3 reads non-negative stocks for rates but advances the signed state.
-            stock .= max.(state, 0.0)
-            problem.f(tendency, stock, problem.p, (step - 1) * Float64(STEP_SECONDS))
-            state .+= STEP_SECONDS .* tendency
-            if step == 1
-                for (i, k) in enumerate(permutation)
-                    output.first_step[i, j] = state[k]
-                end
-            end
+            return nothing
         end
-        for (i, k) in enumerate(permutation)
-            output.final[i, j] = state[k]
-            output.average[i, j] = steps == 1 ? state[k] : total[k] / samples
+        p = (; columns, total=zero(initial), samples)
+        return ODEProblem(rates!, initial, (0.0, stop), p; callback)
+    end
+end
+
+function solve_batches!(output, problems, permutation)
+    function initialize_batch(_, ctx)
+        problem = problems[ctx.sim_id]
+        fill!(problem.p.total, 0.0)
+        return problem
+    end
+    # Each problem owns its state, forcing and diagnostic buffers.
+    ensemble = EnsembleProblem(
+        first(problems); prob_func=initialize_batch, safetycopy=false
+    )
+    backend = length(problems) == 1 ? EnsembleSerial() : EnsembleThreads()
+    solutions = solve(
+        ensemble,
+        Euler(),
+        backend;
+        trajectories=length(problems),
+        dt=Float64(STEP_SECONDS),
+        adaptive=false,
+        save_everystep=false,
+        save_start=false,
+        saveat=[Float64(STEP_SECONDS)],
+        save_end=true,
+        dense=false,
+    )
+    for sol in solutions.u
+        successful_retcode(sol) || error("Box integration failed: $(sol.retcode)")
+        (; columns, total, samples) = sol.prob.p
+        @views output.first_step[:, columns] .= sol.u[1][permutation, :]
+        @views output.final[:, columns] .= sol.u[end][permutation, :]
+        if sol.t[end] == STEP_SECONDS
+            @views output.average[:, columns] .= output.first_step[:, columns]
+        else
+            @views output.average[:, columns] .= total[permutation, :] ./ samples
         end
     end
     return nothing
@@ -153,11 +199,12 @@ function run_boxes(config, model, mapping, input, batch_size, experiment)
     darwin = box_output(input.initial)
     traits = feeding_traits(config, mapping.palatability)
     columns = axes(input.initial, 2)
-    # Keep mutable drivers and buffers local to each task. Compile the RHS once.
-    warmup = @elapsed julia_boxes!(
-        darwin, box_problem(model), mapping.permutation, input, 1:1, box_experiment("all")
+    setup = @elapsed problems = box_batches(
+        model, mapping.permutation, input, experiment, Threads.nthreads()
     )
-    println("Julia setup and first update = $warmup s")
+    println("Julia batch setup = $setup s")
+    integration = @elapsed solve_batches!(darwin, problems, mapping.permutation)
+    println("Darwin.jl integration including first solve compilation = $integration s")
     tiles = Iterators.partition(columns, batch_size)
     elapsed = @elapsed Threads.@threads :greedy for batch in tiles
         selected = vcat(batch, fill(last(batch), batch_size - length(batch)))
@@ -175,14 +222,6 @@ function run_boxes(config, model, mapping, input, batch_size, experiment)
         end
     end
     println("DarOne batches including process launch, I/O and checks = $elapsed s")
-    chunk = cld(length(columns), Threads.nthreads())
-    batches = Iterators.partition(columns, chunk)
-    elapsed = @elapsed Threads.@threads :greedy for batch in batches
-        julia_boxes!(
-            darwin, box_problem(model), mapping.permutation, input, batch, experiment
-        )
-    end
-    println("Darwin.jl warmed batch integration = $elapsed s")
     return (; darone, darwin)
 end
 
