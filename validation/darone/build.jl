@@ -32,7 +32,7 @@ function replace_once(path, pattern, replacement)
     return write(path, replace(source, pattern => replacement))
 end
 
-function configure_scalar_light(root, config)
+function configure_scalar_light(root, config; trace_state=true)
     # Darwin3 requires RADTRANS at runtime whenever it was compiled in.
     replace_once(joinpath(config, "code", "packages.conf"), r"(?m)^radtrans\r?\n", "")
     input = joinpath(config, "input")
@@ -44,6 +44,7 @@ function configure_scalar_light(root, config)
         "  fields(  1,4) = 'PAR     ',\n",
     )
 
+    trace_state || return nothing
     # Balanced initialisation calls the light routine with diagnostics disabled.
     path = joinpath(root, "pkg", "darwin", "darwin_light.F")
     marker = "#endif /* not ALLOW_RADTRANS */"

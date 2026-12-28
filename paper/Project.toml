@@ -1,0 +1,33 @@
+[deps]
+Agate = "41889b7c-c35c-4f16-abd7-94b299d9fd29"
+BenchmarkTools = "6e4b80f9-dd63-53aa-95a3-0cdb28fa8baf"
+DarOne = "68a5c792-066c-4fa4-bf39-3229eee150df"
+Darwin = "f62758fd-f808-4ee0-a177-b9edc87e11cf"
+NCDatasets = "85f8d34a-cbdd-5861-8df4-14fed0d494ab"
+OrdinaryDiffEqLowOrderRK = "1344f307-1e59-4825-a18e-ace9aa3fa4c6"
+Pkg = "44cfe95a-1eb2-52ea-b672-e2afdf69b78f"
+Plots = "91a5bcdd-55d7-5caf-9e0b-520d859cae80"
+Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
+SHA = "ea8e919c-243c-51af-8825-aaa63cd721ce"
+SciMLBase = "0bca4576-84f4-4d90-8ffe-ffa030f20462"
+Statistics = "10745b16-79ce-11e8-11f9-7d13ad32a3b2"
+TOML = "fa267f1f-6049-4f14-aa54-33bafae1ed76"
+
+[weakdeps]
+# DarOne loads CSV through ClimateModels. CSV 0.9.4 fails to initialise on Julia 1.11.
+CSV = "336ed68f-0bac-5ca0-87d4-7b16caf5d00b"
+
+[sources]
+Agate = {url = "https://github.com/agate-model/Agate.jl.git", rev = "5dea95dd43359807b40cf81a3aaacbef7355e9cf"}
+Darwin = {path = ".."}
+
+[compat]
+Agate = "0.20"
+BenchmarkTools = "1.5"
+CSV = "0.10.17"
+DarOne = "=0.2.1"
+NCDatasets = "0.14"
+OrdinaryDiffEqLowOrderRK = "2.5"
+Plots = "1"
+SciMLBase = "3.63"
+julia = "1.11"
