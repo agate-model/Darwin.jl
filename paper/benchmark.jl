@@ -218,32 +218,42 @@ function benchmark_boxes(directory, days, samples, path)
         sort!(surface.cells; by=i -> surface.temperature[i])
         input = box_input(batch_size, false, surface)
     end
-    construction = @elapsed model = box_model()
+    construction = @timed box_model()
+    model = construction.value
     mapping = box_mapping(model, metadata)
     (; palatability) = mapping
     traits = feeding_traits(config, palatability)
     reference = (; config, traits, palatability, batch_size)
-    println("Surface data preparation = $prep s, model construction = $construction s")
+    println(
+        "Surface data preparation = $prep s, model construction = $(construction.time) s, including $(construction.compile_time) s of compilation",
+    )
     one = tile_input(input, 1:1, 1)
     output = box_output(one.initial)
-    first_step = @timed begin
-        problems = box_batches(model, mapping.permutation, one, box_experiment("all"), 1)
-        solve_batches!(output, problems, mapping.permutation)
-    end
+    setup = @timed box_batches(model, mapping.permutation, one, box_experiment("all"), 1)
+    first_step = @timed solve_batches!(output, setup.value, mapping.permutation)
     println(
-        "SciML setup and first Euler update = $(first_step.time) s, including $(first_step.compile_time) s of compilation",
+        "SciML setup = $(setup.time) s, including $(setup.compile_time) s of compilation"
+    )
+    println(
+        "First Euler solve = $(first_step.time) s, including $(first_step.compile_time) s of compilation",
     )
     NCDataset(path, "c") do ds
         ds.attrib["julia_version"] = string(VERSION)
         ds.attrib["cpu"] = Sys.cpu_info()[1].model
-        ds.attrib["julia_cpu_target"] = Sys.CPU_NAME
-        ds.attrib["Agate"] = TOML.parsefile(joinpath(@__DIR__, "Project.toml"))["sources"]["Agate"]["rev"]
+        ds.attrib["julia_cpu_target"] = unsafe_string(Base.JLOptions().cpu_target)
+        ds.attrib["Agate"] = metadata["Agate"]
         ds.attrib["timing"] = "darwin = SciML integration, loop = MITgcm MAIN_DO_LOOP, biology = nested DARWIN_FORCING, wall = DarOne including launch, I/O and checks"
         ds.attrib["opt_level"] = Int(Base.JLOptions().opt_level)
         ds.attrib["load_seconds"] = load_seconds
-        ds.attrib["construction_seconds"] = construction
-        ds.attrib["first_update_seconds"] = first_step.time
-        ds.attrib["first_compile_seconds"] = first_step.compile_time
+        ds.attrib["construction_seconds"] = construction.time
+        ds.attrib["construction_compile_seconds"] = construction.compile_time
+        ds.attrib["setup_seconds"] = setup.time
+        ds.attrib["setup_compile_seconds"] = setup.compile_time
+        ds.attrib["first_solve_seconds"] = first_step.time
+        ds.attrib["first_solve_compile_seconds"] = first_step.compile_time
+        # Preserve the combined setup and solve totals used by earlier runs.
+        ds.attrib["first_update_seconds"] = setup.time + first_step.time
+        ds.attrib["first_compile_seconds"] = setup.compile_time + first_step.compile_time
         for (key, value) in metadata["sources"]
             ds.attrib[key] = value
         end

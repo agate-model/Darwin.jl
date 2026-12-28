@@ -1,9 +1,11 @@
+import Agate
 using Agate.Introspection: interaction_matrix, tracer_indices
 using Agate.Runtime: ode_problem
 import DarOne
 using Darwin
 using NCDatasets
 using OrdinaryDiffEqLowOrderRK: Euler
+import Pkg
 using SciMLBase:
     ODEProblem,
     EnsembleProblem,
@@ -284,8 +286,7 @@ function save_boxes(path, input, mapping, results, metadata, experiment)
         for (key, value) in metadata["sources"]
             ds.attrib[key] = value
         end
-        project = TOML.parsefile(joinpath(@__DIR__, "Project.toml"))
-        ds.attrib["Agate"] = project["sources"]["Agate"]["rev"]
+        ds.attrib["Agate"] = metadata["Agate"]
         defVar(
             ds,
             "cell",
@@ -328,6 +329,26 @@ function box_input(batch_size, pilot, surface=surface_boxes())
     )
 end
 
+# Record the resolved source before running, including local backend experiments.
+function agate_revision()
+    info = Pkg.dependencies()[Base.PkgId(Agate).uuid]
+    samefile(info.source, pkgdir(Agate)) ||
+        error("Loaded Agate differs from the active manifest")
+    if info.is_tracking_path
+        files = String[]
+        for folder in ("src", "ext")
+            root = pkgdir(Agate, folder)
+            isdir(root) || continue
+            for (dir, _, names) in walkdir(root), name in names
+                endswith(name, ".jl") && push!(files, joinpath(dir, name))
+            end
+        end
+        return "local-src-sha256:" * bytes2hex(SHA.sha256(join(file_hash.(sort!(files)))))
+    end
+    # Pkg may report the requested revision even when the manifest resolves another tree.
+    return "git-tree-sha1:" * info.tree_hash
+end
+
 function box_reference(directory)
     config = joinpath(
         abspath(directory), "darwin3", "verification", DarOne.base_configuration
@@ -336,6 +357,7 @@ function box_reference(directory)
     metadata["deltaTClock"] == metadata["deltaTtracer"] == STEP_SECONDS &&
     metadata["nsubtime"] == 1 ||
         error("Rebuild the 15-minute reference with paper/build.jl")
+    metadata["Agate"] = agate_revision()
     return config, metadata
 end
 
